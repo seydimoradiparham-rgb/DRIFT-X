@@ -387,6 +387,12 @@ export class DriftGame {
     this.raceElapsed = 0;
     this.lapArmed = false;
     this.previousFinishSide = 0;
+    this.telemetryTimer = 0;
+    const cameraOffset = new THREE.Vector3(-Math.sin(this.startHeading) * 8, 5.2, -Math.cos(this.startHeading) * 8);
+    this.camera.position.copy(this.startPosition).add(cameraOffset);
+    this.camera.lookAt(this.startPosition.clone().add(new THREE.Vector3(Math.sin(this.startHeading) * 3, 1.1, Math.cos(this.startHeading) * 3)));
+    this.camera.fov = 55;
+    this.camera.updateProjectionMatrix();
     this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false, lap: 0, lapTime: 0, lastLapTime: 0, bestLap: this.bestLap, raceTime: 0 });
     this.renderer.render(this.scene, this.camera);
   }
