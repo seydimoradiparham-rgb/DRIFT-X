@@ -126,7 +126,7 @@ button { font: inherit; }
 @keyframes drift-pulse { 50% { opacity: .55; } }
 @media (max-width: 700px) {
   .game-shell.is-playing .hero-copy { display: none; }
-  .game-shell.is-playing .score-panel { top: 78px; bottom: auto; right: 12px; width: 138px; padding: 10px; }
+  .game-shell.is-playing .score-panel { top: 78px; bottom: auto; right: 12px; width: 168px; padding: 10px; }
   .game-shell.is-playing .score-value { font-size: 29px; }
   .game-shell.is-playing .speed-panel { bottom: 150px; right: 16px; }
   .game-shell.is-playing .bottom-left { bottom: 18px; }
@@ -134,7 +134,7 @@ button { font: inherit; }
   .game-shell.is-playing .topbar { background: linear-gradient(180deg, rgba(5,9,16,.55), transparent); border-bottom-color: transparent; }
 }
 @media (max-height: 560px) and (max-width: 900px) {
-  .game-shell.is-playing .score-panel { top: 72px; width: 128px; }
+  .game-shell.is-playing .score-panel { top: 72px; width: 150px; }
   .game-shell.is-playing .score-value { font-size: 25px; margin: 3px 0; }
   .game-shell.is-playing .best-score, .game-shell.is-playing .angle-readout { display: none; }
   .game-shell.is-playing .speed-panel { bottom: 132px; }
@@ -169,7 +169,7 @@ button:active { -webkit-tap-highlight-color: transparent; }
 .lap-timing div:nth-child(4) b { color: #d7e5f4; }
 .lap-timing div:nth-child(5) b { color: #a5fff0; }
 @media (max-width: 700px) {
-  .game-shell.is-playing .lap-timing { gap: 4px; margin-top: 8px; padding-top: 7px; }
+  .game-shell.is-playing .lap-timing { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 4px; margin-top: 8px; padding-top: 7px; }
   .game-shell.is-playing .lap-timing span { font-size: 5px; }
   .game-shell.is-playing .lap-timing b { font-size: 9px; }
 }
