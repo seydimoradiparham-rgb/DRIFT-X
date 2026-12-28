@@ -14,6 +14,7 @@ button { font: inherit; }
 .top-center { color: #aab3c4; font-size: 9px; font-weight: 700; letter-spacing: .23em; }
 .top-center i { color: #3bd8df; font-style: normal; padding: 0 9px; }
 .live-dot, .eyebrow span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2be0dc; box-shadow: 0 0 12px #2be0dc; margin-right: 9px; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
 .pause-button { color: #d8e0ed; border: 1px solid rgba(255,255,255,.2); background: rgba(8,13,23,.48); padding: 10px 14px; font-size: 9px; letter-spacing: .18em; cursor: pointer; }
 .pause-button span { margin-left: 12px; color: #35dce2; }
 .hero-copy { position: absolute; z-index: 1; top: 22%; left: 9%; pointer-events: none; }
