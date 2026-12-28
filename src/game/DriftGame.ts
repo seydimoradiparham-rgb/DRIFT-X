@@ -42,6 +42,8 @@ export class DriftGame {
   private skidOscillator: OscillatorNode | null = null;
   private skidGain: GainNode | null = null;
   private muted = false;
+  private compactDevice = false;
+  private quality: "performance" | "quality" = "performance";
   private lap = 0;
   private lapElapsed = 0;
   private raceElapsed = 0;
@@ -54,9 +56,9 @@ export class DriftGame {
     this.mount = mount;
     this.onUpdate = onUpdate;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    const compactDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, compactDevice ? 1.25 : 1.65));
-    this.renderer.shadowMap.enabled = !compactDevice;
+    this.compactDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.compactDevice ? 1.25 : 1.35));
+    this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -330,6 +332,14 @@ export class DriftGame {
       this.skidOscillator.start();
     }
     if (this.audioContext.state === 'suspended') void this.audioContext.resume();
+  }
+
+  setQuality(quality: "performance" | "quality") {
+    this.quality = this.compactDevice ? "performance" : quality;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.compactDevice ? 1.25 : this.quality === "quality" ? 1.65 : 1.2));
+    this.renderer.shadowMap.enabled = !this.compactDevice && this.quality === "quality";
+    this.renderer.setSize(this.mount.clientWidth || window.innerWidth, this.mount.clientHeight || window.innerHeight);
+    this.renderer.render(this.scene, this.camera);
   }
 
   setMuted(muted: boolean) {
