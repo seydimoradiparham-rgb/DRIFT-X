@@ -114,3 +114,30 @@ button { font: inherit; }
   .touch-pedals { gap: 6px; }
   .touch-pedals button { width: 52px; height: 54px; }
 }
+
+
+/* Active-session presentation */
+.drift-status { display: flex; align-items: center; gap: 7px; margin-top: 9px; color: #ff78ad; font-size: 8px; font-weight: 800; letter-spacing: .16em; animation: drift-pulse 1.1s ease-in-out infinite; }
+.drift-status i { width: 6px; height: 6px; border-radius: 50%; background: #ff4d91; box-shadow: 0 0 10px #ff4d91; }
+.speed-caption.is-offroad { color: #ff9a76; }
+.game-shell.is-playing .hero-copy { opacity: 0; transform: translateX(-12px); transition: opacity .25s ease, transform .25s ease; }
+.game-shell.is-playing .bottom-right { opacity: .42; transition: opacity .25s ease; }
+.game-shell.is-playing .start-overlay { display: none; }
+@keyframes drift-pulse { 50% { opacity: .55; } }
+@media (max-width: 700px) {
+  .game-shell.is-playing .hero-copy { display: none; }
+  .game-shell.is-playing .score-panel { top: 78px; bottom: auto; right: 12px; width: 138px; padding: 10px; }
+  .game-shell.is-playing .score-value { font-size: 29px; }
+  .game-shell.is-playing .speed-panel { bottom: 150px; right: 16px; }
+  .game-shell.is-playing .bottom-left { bottom: 18px; }
+  .game-shell.is-playing .mobile-controls { bottom: 72px; }
+  .game-shell.is-playing .topbar { background: linear-gradient(180deg, rgba(5,9,16,.55), transparent); border-bottom-color: transparent; }
+}
+@media (max-height: 560px) and (max-width: 900px) {
+  .game-shell.is-playing .score-panel { top: 72px; width: 128px; }
+  .game-shell.is-playing .score-value { font-size: 25px; margin: 3px 0; }
+  .game-shell.is-playing .best-score, .game-shell.is-playing .angle-readout { display: none; }
+  .game-shell.is-playing .speed-panel { bottom: 132px; }
+  .game-shell.is-playing .mobile-controls { bottom: 16px; }
+  .game-shell.is-playing .bottom-left { display: none; }
+}
