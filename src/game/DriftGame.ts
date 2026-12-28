@@ -434,9 +434,12 @@ export class DriftGame {
     const finishSide = this.car.position.clone().sub(this.startPosition).dot(this.finishTangent);
     if (finishSide > 2) this.lapArmed = true;
     if (this.lapArmed && this.previousFinishSide < 0 && finishSide >= 0 && Math.abs(this.speed) > 4) {
-      if (this.lap > 0 && this.lapElapsed > 8) {
-        this.lastLapTime = this.lapElapsed;
-        this.bestLap = this.bestLap > 0 ? Math.min(this.bestLap, this.lastLapTime) : this.lastLapTime;
+      const sideTravel = finishSide - this.previousFinishSide;
+      const crossingFraction = sideTravel > 0 ? THREE.MathUtils.clamp(-this.previousFinishSide / sideTravel, 0, 1) : 1;
+      const completedLapTime = Math.max(0, this.lapElapsed - dt * (1 - crossingFraction));
+      if (this.lap > 0 && completedLapTime > 8) {
+        this.lastLapTime = completedLapTime;
+        this.bestLap = this.bestLap > 0 ? Math.min(this.bestLap, completedLapTime) : completedLapTime;
       }
       this.lap += 1;
       this.lapElapsed = 0;
