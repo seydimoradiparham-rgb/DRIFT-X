@@ -20,6 +20,7 @@ A neon-night 3D drift-driving game for the browser, built with React, TypeScript
 - Clear fallback message when WebGL cannot initialize
 - Persistent graphics quality presets: Performance and Quality (desktop)
 - Mobile-friendly rendering settings with conservative defaults
+- Three.js game module is loaded on demand to keep the initial interface bundle lighter
 
 ## Controls
 
