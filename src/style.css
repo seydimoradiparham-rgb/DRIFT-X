@@ -104,3 +104,7 @@ button { font: inherit; }
   .boost-readout { gap: 5px; margin-top: 6px; }
   .boost-readout span { font-size: 6px; }
 }
+
+.angle-readout { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; color: #8493a8; font-size: 7px; letter-spacing: .16em; }
+.angle-readout b { color: #f0fbff; font: 700 15px 'Barlow Condensed'; letter-spacing: .05em; }
+@media (max-width: 700px) { .angle-readout { margin-top: 6px; } }
