@@ -67,3 +67,16 @@ button { font: inherit; }
   .start-overlay { bottom: 14%; }
   .corner-label { display: none; }
 }
+.mobile-controls { display: none; }
+@media (pointer: coarse), (max-width: 700px) {
+  .mobile-controls { position: absolute; z-index: 4; left: 18px; right: 18px; bottom: 82px; display: flex; align-items: end; justify-content: space-between; pointer-events: none; }
+  .touch-steer, .touch-pedals { display: flex; align-items: end; gap: 9px; pointer-events: auto; }
+  .mobile-controls button { touch-action: none; user-select: none; -webkit-user-select: none; border: 1px solid rgba(255,255,255,.28); color: #f4fbff; background: rgba(8,16,27,.72); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+  .touch-steer button { width: 54px; height: 58px; border-radius: 12px; font-size: 31px; }
+  .touch-pedals button { width: 58px; height: 58px; border-radius: 50%; font-size: 9px; font-weight: 900; letter-spacing: .08em; }
+  .touch-pedals .touch-gas { background: rgba(42,220,225,.82); color: #061015; border-color: #54f4ef; }
+  .touch-pedals .touch-brake { border-color: rgba(255,76,125,.7); }
+  .mobile-controls button:active { transform: scale(.94); background: rgba(42,220,225,.4); }
+  .start-overlay { bottom: 24%; }
+  .speed-panel { bottom: 17%; }
+}
