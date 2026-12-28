@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-type Telemetry = { speed: number; score: number; combo: number };
+type Telemetry = { speed: number; score: number; combo: number; offroad: boolean };
 type Update = (telemetry: Telemetry) => void;
 
 export class DriftGame {
@@ -24,6 +24,9 @@ export class DriftGame {
   private smokeCursor = 0;
   private onUpdate: Update;
   private road: THREE.Mesh | null = null;
+  private trackCurve: THREE.CatmullRomCurve3 | null = null;
+  private readonly trackHalfWidth = 6.5;
+  private offroad = false;
   private audioContext: AudioContext | null = null;
   private engineOscillator: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
@@ -86,6 +89,7 @@ export class DriftGame {
       new THREE.Vector3(30, 0, 20), new THREE.Vector3(8, 0, 42),
     ];
     const curve = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.18);
+    this.trackCurve = curve;
     const roadGeometry = this.makeRoad(curve, 13, 180);
     const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x252a35, roughness: 0.42, metalness: 0.18 });
     this.road = new THREE.Mesh(roadGeometry, roadMaterial);
@@ -285,7 +289,8 @@ export class DriftGame {
     this.car.rotation.set(0, 0, 0);
     this.keys.clear();
     this.smoke.forEach((puff) => { puff.visible = false; });
-    this.onUpdate({ speed: 0, score: 0, combo: 1 });
+    this.offroad = false;
+    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false });
   }
 
   private animate = () => {
@@ -317,10 +322,16 @@ export class DriftGame {
     const slipRetention = this.handbrake ? 0.985 : 0.91;
     this.velocity.addScaledVector(sideVec, -lateral * (1 - slipRetention));
     this.velocity.lerp(desired, 1 - Math.pow(this.handbrake ? 0.9 : 0.68, dt * 60));
+    this.offroad = this.isOffroad(this.car.position);
+    if (this.offroad) {
+      this.speed *= Math.pow(0.965, dt * 60);
+      this.velocity.multiplyScalar(Math.pow(0.94, dt * 60));
+    }
     this.car.position.addScaledVector(this.velocity, dt);
     this.car.position.y = 0;
     this.car.rotation.y = this.heading;
-    const driftAngle = Math.atan2(Math.abs(lateral), Math.max(1, Math.abs(this.speed)));
+    const currentLateral = this.velocity.dot(sideVec);
+    const driftAngle = Math.atan2(Math.abs(currentLateral), Math.max(1, Math.abs(this.speed)));
     const drifting = this.handbrake && Math.abs(this.speed) > 5 && Math.abs(steer) > 0;
     this.car.rotation.z = THREE.MathUtils.lerp(this.car.rotation.z, drifting ? steer * -0.07 : 0, dt * 4);
     this.car.rotation.x = Math.sin(this.clock.elapsedTime * 8) * Math.min(0.012, Math.abs(this.speed) * 0.0003);
@@ -330,7 +341,7 @@ export class DriftGame {
       if (i < 2) wheel.rotation.y = steer * 0.25;
     });
 
-    if (drifting && driftAngle > 0.08) {
+    if (drifting && !this.offroad && driftAngle > 0.08) {
       this.score += Math.abs(this.speed) * driftAngle * this.combo * dt * 35;
       this.combo = Math.min(5, 1 + driftAngle * 3.5 + Math.abs(this.speed) / 45);
       this.spawnSmoke();
@@ -356,9 +367,22 @@ export class DriftGame {
       const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0);
       this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
     }
-    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo });
+    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad });
     this.renderer.render(this.scene, this.camera);
   };
+
+  private isOffroad(position: THREE.Vector3) {
+    if (!this.trackCurve) return false;
+    let nearestSq = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 180; i++) {
+      const point = this.trackCurve.getPointAt(i / 180);
+      const dx = position.x - point.x;
+      const dz = position.z - point.z;
+      const distanceSq = dx * dx + dz * dz;
+      if (distanceSq < nearestSq) nearestSq = distanceSq;
+    }
+    return nearestSq > (this.trackHalfWidth - 0.45) ** 2;
+  }
 
   private spawnSmoke() {
     const puff = this.smoke[this.smokeCursor++ % this.smoke.length];
