@@ -59,6 +59,7 @@ export class DriftGame {
     window.addEventListener('resize', this.resize);
     window.addEventListener('keydown', this.keyDown);
     window.addEventListener('keyup', this.keyUp);
+    window.addEventListener('blur', this.clearControls);
     this.renderer.setAnimationLoop(this.animate);
   }
 
@@ -68,6 +69,7 @@ export class DriftGame {
     if (e.code === 'KeyR') this.resetCar();
   };
   private keyUp = (e: KeyboardEvent) => this.keys.delete(e.code.toLowerCase());
+  private clearControls = () => { this.keys.clear(); this.handbrake = false; };
 
   private buildWorld() {
     this.scene.background = new THREE.Color(0x070a12);
@@ -497,6 +499,7 @@ export class DriftGame {
     window.removeEventListener('resize', this.resize);
     window.removeEventListener('keydown', this.keyDown);
     window.removeEventListener('keyup', this.keyUp);
+    window.removeEventListener('blur', this.clearControls);
     this.engineGain?.disconnect();
     this.engineOscillator?.stop();
     void this.audioContext?.close();
