@@ -79,6 +79,7 @@ export default function App() {
       <div className="bottom-right">
         <div className="key-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>DRIVE</span></div>
         <div className="key-hint"><kbd>SPACE</kbd><span>HANDBRAKE</span></div>
+        <div className="key-hint"><kbd>SHIFT</kbd><span>NITRO</span></div>
         <div className="key-hint"><kbd>R</kbd><span>RESET</span></div>
       </div>
 
@@ -97,7 +98,7 @@ export default function App() {
           <button className="touch-nitro" onPointerDown={() => hold('shiftleft', true)} onPointerUp={() => hold('shiftleft', false)} onPointerCancel={() => hold('shiftleft', false)} onPointerLeave={() => hold('shiftleft', false)}>NOS</button>
         </div>
       </div>}
-      <div className="corner-label">DRIFT-X <span>BUILD 0.2 // TOUCH READY</span></div>
+      <div className="corner-label">DRIFT-X <span>BUILD 0.3 // NITRO + DRIFT</span></div>
     </main>
   );
 }
