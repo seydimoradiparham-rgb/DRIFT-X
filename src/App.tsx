@@ -17,6 +17,7 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
   const [started, setStarted] = useState(false);
+  const startedRef = useRef(false);
   const [sessionEntered, setSessionEntered] = useState(false);
   const [muted, setMuted] = useState(false);
   const [offroad, setOffroad] = useState(false);
@@ -70,8 +71,10 @@ export default function App() {
     const handleSessionKeys = (event: KeyboardEvent) => {
       if (!sessionEntered || (event.code !== "Escape" && event.code !== "KeyP")) return;
       event.preventDefault();
-      setStarted(!started);
-      gameRef.current?.setPaused(started);
+      const next = !started;
+      startedRef.current = next;
+      setStarted(next);
+      gameRef.current?.setPaused(!next);
     };
     window.addEventListener("keydown", handleSessionKeys);
     return () => window.removeEventListener("keydown", handleSessionKeys);
@@ -80,6 +83,7 @@ export default function App() {
   useEffect(() => {
     const pauseOnBlur = () => {
       if (!started) return;
+      startedRef.current = false;
       setStarted(false);
       gameRef.current?.setPaused(true);
     };
@@ -90,6 +94,7 @@ export default function App() {
   useEffect(() => {
     const handleVisibility = () => {
       if (document.hidden && started) {
+        startedRef.current = false;
         setStarted(false);
         gameRef.current?.setPaused(true);
       }
@@ -130,7 +135,7 @@ export default function App() {
         }
         game = instance;
         gameRef.current = instance;
-        instance.setPaused(true);
+        instance.setPaused(!startedRef.current);
         instance.setQuality(qualityRef.current);
         setGameError("");
       } catch (error) {
@@ -156,7 +161,7 @@ export default function App() {
           <span>DRIFT<span className="brand-accent">X</span></span>
         </a>
         <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
-        <div className="top-actions"><button className="pause-button quality-button" onClick={() => setQuality((current) => current === "performance" ? "quality" : "performance")} aria-label="Toggle graphics quality" aria-pressed={quality === "quality"} title="Switch graphics quality">{quality === "performance" ? "PERF" : "QUALITY"} <span>◈</span></button><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
+        <div className="top-actions"><button className="pause-button quality-button" onClick={() => setQuality((current) => current === "performance" ? "quality" : "performance")} aria-label="Toggle graphics quality" aria-pressed={quality === "quality"} title="Switch graphics quality">{quality === "performance" ? "PERF" : "QUALITY"} <span>◈</span></button><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; startedRef.current = next; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
       </header>
 
       <section className="hero-copy">
@@ -195,7 +200,7 @@ export default function App() {
       </div>
 
       {!started && <div className="start-overlay">
-        <button className="start-button" onClick={() => { setSessionEntered(true); setStarted(true); gameRef.current?.setPaused(false); }}><span>{sessionEntered ? 'RESUME SESSION' : 'ENTER THE SESSION'}</span><b>↗</b></button>
+        <button className="start-button" onClick={() => { setSessionEntered(true); startedRef.current = true; setStarted(true); gameRef.current?.setPaused(false); }}><span>{sessionEntered ? 'RESUME SESSION' : 'ENTER THE SESSION'}</span><b>↗</b></button>
         <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE · P / ESC TO PAUSE</small>
       </div>}
       {started && <div className="mobile-controls" aria-label="Touch driving controls">
