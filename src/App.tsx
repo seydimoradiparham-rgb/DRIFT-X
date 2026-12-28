@@ -8,6 +8,7 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
   const [started, setStarted] = useState(false);
+  const [sessionEntered, setSessionEntered] = useState(false);
   const [muted, setMuted] = useState(false);
   const [offroad, setOffroad] = useState(false);
   const [boost, setBoost] = useState(100);
@@ -102,7 +103,7 @@ export default function App() {
       </div>
 
       {!started && <div className="start-overlay">
-        <button className="start-button" onClick={() => { setStarted(true); gameRef.current?.setPaused(false); }}><span>ENTER THE SESSION</span><b>↗</b></button>
+        <button className="start-button" onClick={() => { setSessionEntered(true); setStarted(true); gameRef.current?.setPaused(false); }}><span>{sessionEntered ? 'RESUME SESSION' : 'ENTER THE SESSION'}</span><b>↗</b></button>
         <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE</small>
       </div>}
       {started && <div className="mobile-controls" aria-label="Touch driving controls">
