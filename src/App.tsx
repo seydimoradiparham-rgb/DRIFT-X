@@ -8,6 +8,7 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
   const [started, setStarted] = useState(false);
+  const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -66,7 +67,17 @@ export default function App() {
         <button className="start-button" onClick={() => { setStarted(true); gameRef.current?.setPaused(false); }}><span>ENTER THE SESSION</span><b>↗</b></button>
         <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE</small>
       </div>}
-      <div className="corner-label">DRIFT-X <span>BUILD 0.1 // PROTOTYPE</span></div>
+      {started && <div className="mobile-controls" aria-label="Touch driving controls">
+        <div className="touch-steer">
+          <button aria-label="Steer left" onPointerDown={() => hold('keya', true)} onPointerUp={() => hold('keya', false)} onPointerCancel={() => hold('keya', false)} onPointerLeave={() => hold('keya', false)}>‹</button>
+          <button aria-label="Steer right" onPointerDown={() => hold('keyd', true)} onPointerUp={() => hold('keyd', false)} onPointerCancel={() => hold('keyd', false)} onPointerLeave={() => hold('keyd', false)}>›</button>
+        </div>
+        <div className="touch-pedals">
+          <button className="touch-brake" onPointerDown={() => hold('space', true)} onPointerUp={() => hold('space', false)} onPointerCancel={() => hold('space', false)} onPointerLeave={() => hold('space', false)}>DRIFT</button>
+          <button className="touch-gas" onPointerDown={() => hold('keyw', true)} onPointerUp={() => hold('keyw', false)} onPointerCancel={() => hold('keyw', false)} onPointerLeave={() => hold('keyw', false)}>GAS</button>
+        </div>
+      </div>}
+      <div className="corner-label">DRIFT-X <span>BUILD 0.2 // TOUCH READY</span></div>
     </main>
   );
 }
