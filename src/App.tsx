@@ -10,7 +10,18 @@ export default function App() {
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(false);
   const [offroad, setOffroad] = useState(false);
+  const [bestScore, setBestScore] = useState(() => {
+    try { return Number(window.localStorage.getItem('drift-x-best') || 0); }
+    catch { return 0; }
+  });
   const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
+
+  useEffect(() => {
+    if (score <= bestScore) return;
+    setBestScore(score);
+    try { window.localStorage.setItem('drift-x-best', String(Math.floor(score))); }
+    catch { /* Best score remains available for this session. */ }
+  }, [score, bestScore]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -50,10 +61,12 @@ export default function App() {
         <div className="score-value">{Math.floor(score).toString().padStart(6, '0')}</div>
         <div className="combo-row"><span className="combo-pill">{combo.toFixed(1)}x</span><span>ANGLE MULTIPLIER</span></div>
         <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
+        <div className="best-score">PERSONAL BEST <b>{Math.floor(bestScore).toString().padStart(6, '0')}</b></div>
       </section>
 
       <section className="speed-panel">
         <div className="speed-number">{Math.round(speed).toString().padStart(3, '0')}<small> KM/H</small></div>
+        <div className="gear-readout">GEAR <b>{speed < 2 ? 'N' : Math.min(6, Math.max(1, Math.ceil(speed / 32)))}</b></div>
         <div className="speed-caption">{offroad ? "OFF TRACK — LOW GRIP" : "NISSAN-INSPIRED / RWD CLASS"}</div>
       </section>
 
