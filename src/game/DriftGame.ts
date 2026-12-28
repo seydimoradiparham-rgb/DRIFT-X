@@ -229,9 +229,15 @@ export class DriftGame {
     }
   }
 
+  setControl(key: string, down: boolean) {
+    if (down) this.keys.add(key);
+    else this.keys.delete(key);
+  }
+
   setPaused(paused: boolean) {
     this.paused = paused;
     this.keys.clear();
+    this.clock.getDelta();
   }
 
   private resetCar() {
@@ -241,6 +247,10 @@ export class DriftGame {
     this.velocity.set(0, 0, 0);
     this.score = 0;
     this.combo = 1;
+    this.car.rotation.set(0, 0, 0);
+    this.keys.clear();
+    this.smoke.forEach((puff) => { puff.visible = false; });
+    this.onUpdate({ speed: 0, score: 0, combo: 1 });
   }
 
   private animate = () => {
