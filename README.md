@@ -53,3 +53,5 @@ npm run build
 - The game uses an arcade driving model, not a full vehicle simulation.
 - Personal-best data is stored locally in the browser and is not synced between devices.
 - On smaller devices, rendering quality is reduced automatically to keep controls responsive.
+- The game pauses when its browser tab is hidden or the browser window loses focus; press P or Escape, or use the resume button, to continue.
+- Invalid or unavailable local best-score values are ignored safely.
