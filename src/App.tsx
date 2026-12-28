@@ -8,6 +8,7 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
   const [started, setStarted] = useState(false);
+  const [muted, setMuted] = useState(false);
   const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function App() {
           <span>DRIFT<span className="brand-accent">X</span></span>
         </a>
         <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
-        <button className="pause-button" onClick={() => { const next = !started; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button>
+        <div className="top-actions"><button className="pause-button" onClick={() => { const next = !started; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
       </header>
 
       <section className="hero-copy">
