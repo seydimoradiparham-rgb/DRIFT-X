@@ -11,7 +11,6 @@ export class DriftGame {
   private car = new THREE.Group();
   private wheels: THREE.Mesh[] = [];
   private mount: HTMLElement;
-  private frame = 0;
   private keys = new Set<string>();
   private velocity = new THREE.Vector3();
   private heading = 0;
@@ -340,7 +339,7 @@ export class DriftGame {
 
     this.wheels.forEach((wheel, i) => {
       wheel.rotation.x += this.speed * dt * 1.8;
-      if (i < 2) wheel.rotation.y = steer * 0.25;
+      if (i === 1 || i === 3) wheel.rotation.y = steer * 0.25;
     });
 
     if (drifting && !this.offroad && driftAngle > 0.08) {
