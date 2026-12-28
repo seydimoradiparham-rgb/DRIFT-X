@@ -70,7 +70,9 @@ export default function App() {
 
   useEffect(() => {
     const handleSessionKeys = (event: KeyboardEvent) => {
-      if (!sessionEntered || (event.code !== "Escape" && event.code !== "KeyP")) return;
+      if (!sessionEntered || event.repeat || (event.code !== "Escape" && event.code !== "KeyP")) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       event.preventDefault();
       const next = !started;
       startedRef.current = next;
