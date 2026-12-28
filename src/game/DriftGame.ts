@@ -28,6 +28,8 @@ export class DriftGame {
   private road: THREE.Mesh | null = null;
   private trackCurve: THREE.CatmullRomCurve3 | null = null;
   private trackSamples: THREE.Vector3[] = [];
+  private startPosition = new THREE.Vector3();
+  private startHeading = 0;
   private readonly trackHalfWidth = 6.5;
   private offroad = false;
   private boost = 100;
@@ -97,6 +99,9 @@ export class DriftGame {
     const curve = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.18);
     this.trackCurve = curve;
     this.trackSamples = Array.from({ length: 180 }, (_, i) => curve.getPointAt(i / 180));
+    this.startPosition.copy(curve.getPointAt(0.96));
+    const startTangent = curve.getTangentAt(0.96);
+    this.startHeading = Math.atan2(startTangent.x, startTangent.z);
     const roadGeometry = this.makeRoad(curve, 13, 180);
     const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x252a35, roughness: 0.42, metalness: 0.18 });
     this.road = new THREE.Mesh(roadGeometry, roadMaterial);
@@ -252,7 +257,10 @@ export class DriftGame {
     this.underglow = new THREE.PointLight(0x12d5e7, 7, 5);
     this.underglow.position.y = 0.15;
     this.car.add(this.underglow);
-    this.car.position.set(0, 0, 32);
+    this.car.position.copy(this.startPosition);
+    this.car.position.y = 0;
+    this.heading = this.startHeading;
+    this.car.rotation.y = this.startHeading;
     this.scene.add(this.car);
     this.camera.position.set(0, 5, 40);
   }
@@ -309,8 +317,9 @@ export class DriftGame {
   }
 
   private resetCar() {
-    this.car.position.set(0, 0, 32);
-    this.heading = 0;
+    this.car.position.copy(this.startPosition);
+    this.car.position.y = 0;
+    this.heading = this.startHeading;
     this.speed = 0;
     this.velocity.set(0, 0, 0);
     this.score = 0;
@@ -343,7 +352,8 @@ export class DriftGame {
     else this.boost = Math.min(100, this.boost + 8 * dt);
     if (reverse) this.speed -= 32 * dt;
     if (!forward && !reverse) this.speed *= Math.pow(0.986, dt * 60);
-    this.speed = THREE.MathUtils.clamp(this.speed, -12, boosting ? 58 : 48);
+    const speedCap = boosting || this.speed > 48 ? 58 : 48;
+    this.speed = THREE.MathUtils.clamp(this.speed, -12, speedCap);
 
     const steer = (left ? 1 : 0) - (right ? 1 : 0);
     const speedFactor = THREE.MathUtils.clamp(Math.abs(this.speed) / 9, 0, 1);
