@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number; driftAngle: number; drifting: boolean };
+type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number; driftAngle: number; drifting: boolean; lap: number; lapTime: number; bestLap: number; raceTime: number };
 type Update = (telemetry: Telemetry) => void;
 
 export class DriftGame {
@@ -40,6 +40,13 @@ export class DriftGame {
   private engineOscillator: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
   private muted = false;
+  private lap = 0;
+  private lapElapsed = 0;
+  private raceElapsed = 0;
+  private bestLap = 0;
+  private lapArmed = false;
+  private previousFinishSide = 0;
+  private finishTangent = new THREE.Vector3(0, 0, 1);
 
   constructor(mount: HTMLElement, onUpdate: Update) {
     this.mount = mount;
@@ -106,6 +113,19 @@ export class DriftGame {
     this.startPosition.copy(curve.getPointAt(0.96));
     const startTangent = curve.getTangentAt(0.96);
     this.startHeading = Math.atan2(startTangent.x, startTangent.z);
+    this.finishTangent.copy(startTangent).normalize();
+    const finishSide = new THREE.Vector3(this.finishTangent.z, 0, -this.finishTangent.x).normalize();
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.2, 0.22), new THREE.MeshStandardMaterial({ color: side < 0 ? 0x16dce8 : 0xff3f9b, emissive: side < 0 ? 0x087d8c : 0x8c164d, emissiveIntensity: 2.2, metalness: 0.65 }));
+      post.position.copy(this.startPosition).addScaledVector(finishSide, side * 6.1);
+      post.position.y = 2.1;
+      this.scene.add(post);
+    }
+    const finishBeam = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.16, 0.2), new THREE.MeshBasicMaterial({ color: 0x8ffaff }));
+    finishBeam.position.copy(this.startPosition);
+    finishBeam.position.y = 4.2;
+    finishBeam.rotation.y = this.startHeading;
+    this.scene.add(finishBeam);
     const roadGeometry = this.makeRoad(curve, 13, 180);
     const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x252a35, roughness: 0.42, metalness: 0.18 });
     this.road = new THREE.Mesh(roadGeometry, roadMaterial);
@@ -338,13 +358,20 @@ export class DriftGame {
     this.skidTimer = 0;
     this.offroad = false;
     this.boost = 100;
-    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false });
+    this.lap = 0;
+    this.lapElapsed = 0;
+    this.raceElapsed = 0;
+    this.lapArmed = false;
+    this.previousFinishSide = 0;
+    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false, lap: 0, lapTime: 0, bestLap: this.bestLap, raceTime: 0 });
     this.renderer.render(this.scene, this.camera);
   }
 
   private animate = () => {
     if (this.paused) return;
     const dt = Math.min(this.clock.getDelta(), 0.035);
+    this.raceElapsed += dt;
+    this.lapElapsed += dt;
     const forward = this.keys.has('keyw') || this.keys.has('arrowup');
     const reverse = this.keys.has('keys') || this.keys.has('arrowdown');
     const left = this.keys.has('keya') || this.keys.has('arrowleft');
@@ -380,6 +407,15 @@ export class DriftGame {
     this.car.position.addScaledVector(this.velocity, dt);
     this.car.position.y = 0;
     this.car.rotation.y = this.heading;
+    const finishSide = this.car.position.clone().sub(this.startPosition).dot(this.finishTangent);
+    if (finishSide > 2) this.lapArmed = true;
+    if (this.lapArmed && this.previousFinishSide < 0 && finishSide >= 0 && Math.abs(this.speed) > 4) {
+      if (this.lap > 0 && this.lapElapsed > 8) this.bestLap = this.bestLap > 0 ? Math.min(this.bestLap, this.lapElapsed) : this.lapElapsed;
+      this.lap += 1;
+      this.lapElapsed = 0;
+      this.lapArmed = false;
+    }
+    this.previousFinishSide = finishSide;
     if (this.underglow) this.underglow.intensity = boosting ? 17 : 7;
     const currentLateral = this.velocity.dot(sideVec);
     const driftAngle = Math.atan2(Math.abs(currentLateral), Math.max(1, Math.abs(this.speed)));
@@ -441,7 +477,7 @@ export class DriftGame {
     this.telemetryTimer += dt;
     if (this.telemetryTimer >= 1 / 20) {
       this.telemetryTimer %= 1 / 20;
-      this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08 });
+      this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08, lap: this.lap, lapTime: this.lapElapsed, bestLap: this.bestLap, raceTime: this.raceElapsed });
     }
     this.renderer.render(this.scene, this.camera);
   };
