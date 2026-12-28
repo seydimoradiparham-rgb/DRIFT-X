@@ -19,6 +19,7 @@ export default function App() {
   const startedRef = useRef(false);
   const [sessionEntered, setSessionEntered] = useState(false);
   const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
   const [offroad, setOffroad] = useState(false);
   const [boost, setBoost] = useState(100);
   const [driftAngle, setDriftAngle] = useState(0);
@@ -137,6 +138,7 @@ export default function App() {
         gameRef.current = instance;
         instance.setPaused(!startedRef.current);
         instance.setQuality(qualityRef.current);
+        instance.setMuted(mutedRef.current);
         setGameError("");
       } catch (error) {
         showError(error);
@@ -161,7 +163,7 @@ export default function App() {
           <span>DRIFT<span className="brand-accent">X</span></span>
         </a>
         <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
-        <div className="top-actions"><button className="pause-button quality-button" onClick={() => setQuality((current) => current === "performance" ? "quality" : "performance")} aria-label="Toggle graphics quality" aria-pressed={quality === "quality"} title="Switch graphics quality">{quality === "performance" ? "PERF" : "QUALITY"} <span>◈</span></button><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; startedRef.current = next; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
+        <div className="top-actions"><button className="pause-button quality-button" onClick={() => setQuality((current) => current === "performance" ? "quality" : "performance")} aria-label="Toggle graphics quality" aria-pressed={quality === "quality"} title="Switch graphics quality">{quality === "performance" ? "PERF" : "QUALITY"} <span>◈</span></button><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; startedRef.current = next; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; mutedRef.current = next; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
       </header>
 
       <section className="hero-copy">
