@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-type Telemetry = { speed: number; score: number; combo: number; offroad: boolean };
+type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number };
 type Update = (telemetry: Telemetry) => void;
 
 export class DriftGame {
@@ -30,6 +30,7 @@ export class DriftGame {
   private trackSamples: THREE.Vector3[] = [];
   private readonly trackHalfWidth = 6.5;
   private offroad = false;
+  private boost = 100;
   private audioContext: AudioContext | null = null;
   private engineOscillator: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
@@ -319,7 +320,8 @@ export class DriftGame {
     this.skidMarks.forEach((mark) => { mark.visible = false; mark.userData.age = 0; });
     this.skidTimer = 0;
     this.offroad = false;
-    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false });
+    this.boost = 100;
+    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100 });
   }
 
   private animate = () => {
@@ -334,10 +336,13 @@ export class DriftGame {
     const right = this.keys.has('keyd') || this.keys.has('arrowright');
     this.handbrake = this.keys.has('space');
 
-    if (forward) this.speed += 23 * dt;
+    const boosting = (this.keys.has('shiftleft') || this.keys.has('shiftright')) && this.boost > 0 && forward;
+    if (forward) this.speed += (boosting ? 37 : 23) * dt;
+    if (boosting) this.boost = Math.max(0, this.boost - 25 * dt);
+    else this.boost = Math.min(100, this.boost + 8 * dt);
     if (reverse) this.speed -= 32 * dt;
     if (!forward && !reverse) this.speed *= Math.pow(0.986, dt * 60);
-    this.speed = THREE.MathUtils.clamp(this.speed, -12, 48);
+    this.speed = THREE.MathUtils.clamp(this.speed, -12, boosting ? 58 : 48);
 
     const steer = (left ? 1 : 0) - (right ? 1 : 0);
     const speedFactor = THREE.MathUtils.clamp(Math.abs(this.speed) / 9, 0, 1);
@@ -410,7 +415,7 @@ export class DriftGame {
       const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0);
       this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
     }
-    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad });
+    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost });
     this.renderer.render(this.scene, this.camera);
   };
 
