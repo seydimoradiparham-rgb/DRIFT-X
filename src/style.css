@@ -57,6 +57,9 @@ button { font: inherit; }
 @media (max-width: 700px) {
   .topbar { height: 65px; padding: 0 20px; }
   .top-center { display: none; }
+  .top-actions { gap: 5px; }
+  .top-actions .pause-button { padding: 9px 8px; font-size: 8px; letter-spacing: .08em; }
+  .sound-button { display: none; }
   .hero-copy { left: 7%; top: 20%; }
   .hero-copy h1 { font-size: 76px; }
   .hero-copy p { font-size: 10px; }
