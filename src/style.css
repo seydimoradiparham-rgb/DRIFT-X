@@ -94,3 +94,13 @@ button { font: inherit; }
   .best-score b { font-size: 10px; }
   .gear-readout { margin-top: 4px; }
 }
+
+.boost-readout { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-top: 9px; color: #8d9cb0; font-size: 7px; letter-spacing: .16em; }
+.boost-readout div { height: 4px; background: rgba(255,255,255,.13); overflow: hidden; }
+.boost-readout i { display: block; height: 100%; background: linear-gradient(90deg, #18bfcf, #a5ffed); box-shadow: 0 0 8px #2adce1; transition: width .12s; }
+.boost-readout b { color: #b8fff6; font-size: 8px; }
+.touch-nitro { background: rgba(24,190,207,.8) !important; color: #031116 !important; border-color: #75fff0 !important; }
+@media (max-width: 700px) {
+  .boost-readout { gap: 5px; margin-top: 6px; }
+  .boost-readout span { font-size: 6px; }
+}
