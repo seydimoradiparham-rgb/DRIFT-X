@@ -95,7 +95,7 @@ export default function App() {
         <div className="eyebrow"><span /> UNDER THE CITY LIGHTS</div>
         <h1>OWN THE<br /><em>SLIDE.</em></h1>
         <p>Find the angle. Hold the line.<br />Make every corner count.</p>
-        <div className="hero-rule"><span>01</span><div /><span>FREE ROAM</span></div>
+        <div className="hero-rule"><span>01</span><div /><span>TIME ATTACK</span></div>
       </section>
 
       <section className="score-panel">
@@ -142,7 +142,7 @@ export default function App() {
           <button className="touch-reverse" onPointerDown={() => hold('keys', true)} onPointerUp={() => hold('keys', false)} onPointerCancel={() => hold('keys', false)} onPointerLeave={() => hold('keys', false)}>REV</button>
         </div>
       </div>}
-      <div className="corner-label">DRIFT-X <span>BUILD 0.3 // NITRO + DRIFT</span></div>
+      <div className="corner-label">DRIFT-X <span>BUILD 0.4 // TIME ATTACK</span></div>
     </main>
   );
 }
