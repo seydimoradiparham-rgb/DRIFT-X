@@ -12,7 +12,6 @@ function formatLapTime(seconds: number) {
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<DriftGameInstance | null>(null);
-  const qualityRef = useRef(quality);
   const [speed, setSpeed] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
@@ -33,6 +32,7 @@ export default function App() {
     try { return window.localStorage.getItem("drift-x-quality") === "quality" ? "quality" : "performance"; }
     catch { return "performance"; }
   });
+  const qualityRef = useRef(quality);
   const [bestLap, setBestLap] = useState(() => {
     try { const value = Number(window.localStorage.getItem("drift-x-best-lap") || 0); return Number.isFinite(value) && value > 0 ? value : 0; }
     catch { return 0; }
