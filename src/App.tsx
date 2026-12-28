@@ -24,6 +24,7 @@ export default function App() {
   const [drifting, setDrifting] = useState(false);
   const [lap, setLap] = useState(0);
   const [lapTime, setLapTime] = useState(0);
+  const [lastLapTime, setLastLapTime] = useState(0);
   const [raceTime, setRaceTime] = useState(0);
   const [gameError, setGameError] = useState("");
   const [quality, setQuality] = useState<"performance" | "quality">(() => {
@@ -109,6 +110,7 @@ export default function App() {
       setDrifting(state.drifting);
       setLap(state.lap);
       setLapTime(state.lapTime);
+      setLastLapTime(state.lastLapTime);
       setRaceTime(state.raceTime);
       setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
       });
@@ -152,7 +154,7 @@ export default function App() {
         <div className="angle-readout"><span>{drifting ? 'DRIFT ANGLE' : 'ANGLE'}</span><b>{Math.round(driftAngle)}°</b></div>
         <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
         <div className="best-score">PERSONAL BEST <b>{Math.floor(bestScore).toString().padStart(6, '0')}</b></div>
-        <div className="lap-timing"><div><span>SESSION</span><b>{formatClock(raceTime)}</b></div><div><span>LAP</span><b>{lap.toString().padStart(2, '0')}</b></div><div><span>CURRENT</span><b>{formatLapTime(lapTime)}</b></div><div><span>BEST LAP</span><b>{formatLapTime(bestLap)}</b></div></div>
+        <div className="lap-timing"><div><span>SESSION</span><b>{formatClock(raceTime)}</b></div><div><span>LAP</span><b>{lap.toString().padStart(2, '0')}</b></div><div><span>CURRENT</span><b>{formatLapTime(lapTime)}</b></div><div><span>LAST</span><b>{formatLapTime(lastLapTime)}</b></div><div><span>BEST LAP</span><b>{formatLapTime(bestLap)}</b></div></div>
       </section>
 
       <section className="speed-panel">
