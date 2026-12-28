@@ -24,6 +24,7 @@ export default function App() {
   const [drifting, setDrifting] = useState(false);
   const [lap, setLap] = useState(0);
   const [lapTime, setLapTime] = useState(0);
+  const [raceTime, setRaceTime] = useState(0);
   const [bestLap, setBestLap] = useState(() => {
     try { return Number(window.localStorage.getItem('drift-x-best-lap') || 0); }
     catch { return 0; }
@@ -33,6 +34,10 @@ export default function App() {
     catch { return 0; }
   });
   const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
+  const formatClock = (seconds: number) => {
+    const safe = Math.max(0, Math.floor(seconds));
+    return `${Math.floor(safe / 60).toString().padStart(2, "0")}:${(safe % 60).toString().padStart(2, "0")}`;
+  };
 
   useEffect(() => {
     const roundedScore = Math.floor(score);
@@ -47,6 +52,20 @@ export default function App() {
     try { window.localStorage.setItem('drift-x-best-lap', String(bestLap)); }
     catch { /* Best lap remains available for this session. */ }
   }, [bestLap]);
+
+  useEffect(() => {
+    const handleSessionKeys = (event: KeyboardEvent) => {
+      if (event.code !== "Escape" && event.code !== "KeyP") return;
+      event.preventDefault();
+      setStarted((current) => {
+        const next = !current;
+        gameRef.current?.setPaused(!next);
+        return next;
+      });
+    };
+    window.addEventListener("keydown", handleSessionKeys);
+    return () => window.removeEventListener("keydown", handleSessionKeys);
+  }, []);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -71,6 +90,7 @@ export default function App() {
       setDrifting(state.drifting);
       setLap(state.lap);
       setLapTime(state.lapTime);
+      setRaceTime(state.raceTime);
       setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
     });
     gameRef.current = game;
@@ -106,7 +126,7 @@ export default function App() {
         <div className="angle-readout"><span>{drifting ? 'DRIFT ANGLE' : 'ANGLE'}</span><b>{Math.round(driftAngle)}°</b></div>
         <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
         <div className="best-score">PERSONAL BEST <b>{Math.floor(bestScore).toString().padStart(6, '0')}</b></div>
-        <div className="lap-timing"><div><span>LAP</span><b>{lap.toString().padStart(2, '0')}</b></div><div><span>CURRENT</span><b>{formatLapTime(lapTime)}</b></div><div><span>BEST LAP</span><b>{formatLapTime(bestLap)}</b></div></div>
+        <div className="lap-timing"><div><span>SESSION</span><b>{formatClock(raceTime)}</b></div><div><span>LAP</span><b>{lap.toString().padStart(2, '0')}</b></div><div><span>CURRENT</span><b>{formatLapTime(lapTime)}</b></div><div><span>BEST LAP</span><b>{formatLapTime(bestLap)}</b></div></div>
       </section>
 
       <section className="speed-panel">
@@ -128,7 +148,7 @@ export default function App() {
 
       {!started && <div className="start-overlay">
         <button className="start-button" onClick={() => { setSessionEntered(true); setStarted(true); gameRef.current?.setPaused(false); }}><span>{sessionEntered ? 'RESUME SESSION' : 'ENTER THE SESSION'}</span><b>↗</b></button>
-        <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE</small>
+        <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE · P / ESC TO PAUSE</small>
       </div>}
       {started && <div className="mobile-controls" aria-label="Touch driving controls">
         <div className="touch-steer">
