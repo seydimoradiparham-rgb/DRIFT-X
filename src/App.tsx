@@ -10,6 +10,7 @@ export default function App() {
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(false);
   const [offroad, setOffroad] = useState(false);
+  const [boost, setBoost] = useState(100);
   const [bestScore, setBestScore] = useState(() => {
     try { return Number(window.localStorage.getItem('drift-x-best') || 0); }
     catch { return 0; }
@@ -30,6 +31,7 @@ export default function App() {
       setScore(state.score);
       setCombo(state.combo);
       setOffroad(state.offroad);
+      setBoost(state.boost);
     });
     gameRef.current = game;
     game.setPaused(true);
@@ -67,6 +69,7 @@ export default function App() {
       <section className="speed-panel">
         <div className="speed-number">{Math.round(speed).toString().padStart(3, '0')}<small> KM/H</small></div>
         <div className="gear-readout">GEAR <b>{speed < 2 ? 'N' : Math.min(6, Math.max(1, Math.ceil(speed / 32)))}</b></div>
+        <div className="boost-readout"><span>NITRO</span><div><i style={{ width: `${boost}%` }} /></div><b>{Math.round(boost)}%</b></div>
         <div className="speed-caption">{offroad ? "OFF TRACK — LOW GRIP" : "NISSAN-INSPIRED / RWD CLASS"}</div>
       </section>
 
@@ -91,6 +94,7 @@ export default function App() {
         <div className="touch-pedals">
           <button className="touch-brake" onPointerDown={() => hold('space', true)} onPointerUp={() => hold('space', false)} onPointerCancel={() => hold('space', false)} onPointerLeave={() => hold('space', false)}>DRIFT</button>
           <button className="touch-gas" onPointerDown={() => hold('keyw', true)} onPointerUp={() => hold('keyw', false)} onPointerCancel={() => hold('keyw', false)} onPointerLeave={() => hold('keyw', false)}>GAS</button>
+          <button className="touch-nitro" onPointerDown={() => hold('shiftleft', true)} onPointerUp={() => hold('shiftleft', false)} onPointerCancel={() => hold('shiftleft', false)} onPointerLeave={() => hold('shiftleft', false)}>NOS</button>
         </div>
       </div>}
       <div className="corner-label">DRIFT-X <span>BUILD 0.2 // TOUCH READY</span></div>
