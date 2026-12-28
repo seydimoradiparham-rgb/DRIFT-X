@@ -27,6 +27,17 @@ export default function App() {
   }, [score, bestScore]);
 
   useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden && started) {
+        setStarted(false);
+        gameRef.current?.setPaused(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [started]);
+
+  useEffect(() => {
     if (!mountRef.current) return;
     const game = new DriftGame(mountRef.current, (state) => {
       setSpeed(state.speed);
