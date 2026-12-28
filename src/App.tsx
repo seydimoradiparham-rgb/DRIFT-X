@@ -55,7 +55,7 @@ export default function App() {
 
   useEffect(() => {
     const handleSessionKeys = (event: KeyboardEvent) => {
-      if (event.code !== "Escape" && event.code !== "KeyP") return;
+      if (!sessionEntered || (event.code !== "Escape" && event.code !== "KeyP")) return;
       event.preventDefault();
       setStarted((current) => {
         const next = !current;
@@ -65,7 +65,7 @@ export default function App() {
     };
     window.addEventListener("keydown", handleSessionKeys);
     return () => window.removeEventListener("keydown", handleSessionKeys);
-  }, []);
+  }, [sessionEntered]);
 
   useEffect(() => {
     const handleVisibility = () => {
