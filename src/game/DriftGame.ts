@@ -19,6 +19,7 @@ export class DriftGame {
   private score = 0;
   private combo = 1;
   private handbrake = false;
+  private paused = true;
   private smoke: THREE.Mesh[] = [];
   private smokeCursor = 0;
   private onUpdate: Update;
@@ -228,6 +229,11 @@ export class DriftGame {
     }
   }
 
+  setPaused(paused: boolean) {
+    this.paused = paused;
+    this.keys.clear();
+  }
+
   private resetCar() {
     this.car.position.set(0, 0, 32);
     this.heading = 0;
@@ -238,6 +244,10 @@ export class DriftGame {
   }
 
   private animate = () => {
+    if (this.paused) {
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     const dt = Math.min(this.clock.getDelta(), 0.035);
     const forward = this.keys.has('keyw') || this.keys.has('arrowup');
     const reverse = this.keys.has('keys') || this.keys.has('arrowdown');
