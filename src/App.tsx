@@ -11,6 +11,8 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [offroad, setOffroad] = useState(false);
   const [boost, setBoost] = useState(100);
+  const [driftAngle, setDriftAngle] = useState(0);
+  const [drifting, setDrifting] = useState(false);
   const [bestScore, setBestScore] = useState(() => {
     try { return Number(window.localStorage.getItem('drift-x-best') || 0); }
     catch { return 0; }
@@ -32,6 +34,8 @@ export default function App() {
       setCombo(state.combo);
       setOffroad(state.offroad);
       setBoost(state.boost);
+      setDriftAngle(state.driftAngle);
+      setDrifting(state.drifting);
     });
     gameRef.current = game;
     game.setPaused(true);
@@ -62,6 +66,7 @@ export default function App() {
         <div className="panel-label">DRIFT SCORE <span>✳</span></div>
         <div className="score-value">{Math.floor(score).toString().padStart(6, '0')}</div>
         <div className="combo-row"><span className="combo-pill">{combo.toFixed(1)}x</span><span>ANGLE MULTIPLIER</span></div>
+        <div className="angle-readout"><span>{drifting ? 'DRIFT ANGLE' : 'ANGLE'}</span><b>{Math.round(driftAngle)}°</b></div>
         <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
         <div className="best-score">PERSONAL BEST <b>{Math.floor(bestScore).toString().padStart(6, '0')}</b></div>
       </section>
