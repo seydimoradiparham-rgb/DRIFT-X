@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react';
+import { DriftGame } from './game/DriftGame';
+
+export default function App() {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const [speed, setSpeed] = useState(0);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(1);
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    if (!mountRef.current) return;
+    const game = new DriftGame(mountRef.current, (state) => {
+      setSpeed(state.speed);
+      setScore(state.score);
+      setCombo(state.combo);
+    });
+    return () => game.destroy();
+  }, []);
+
+  return (
+    <main className="game-shell">
+      <div className="scene" ref={mountRef} />
+      <div className="vignette" />
+      <header className="topbar">
+        <a className="brand" href="#" aria-label="DRIFT X home">
+          <span className="brand-mark">D</span>
+          <span>DRIFT<span className="brand-accent">X</span></span>
+        </a>
+        <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
+        <button className="pause-button" onClick={() => setStarted((v) => !v)}>{started ? 'RESUME' : 'PAUSE'} <span>Ⅱ</span></button>
+      </header>
+
+      <section className="hero-copy">
+        <div className="eyebrow"><span /> UNDER THE CITY LIGHTS</div>
+        <h1>OWN THE<br /><em>SLIDE.</em></h1>
+        <p>Find the angle. Hold the line.<br />Make every corner count.</p>
+        <div className="hero-rule"><span>01</span><div /><span>FREE ROAM</span></div>
+      </section>
+
+      <section className="score-panel">
+        <div className="panel-label">DRIFT SCORE <span>✳</span></div>
+        <div className="score-value">{Math.floor(score).toString().padStart(6, '0')}</div>
+        <div className="combo-row"><span className="combo-pill">{combo.toFixed(1)}x</span><span>ANGLE MULTIPLIER</span></div>
+        <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
+      </section>
+
+      <section className="speed-panel">
+        <div className="speed-number">{Math.round(speed).toString().padStart(3, '0')}<small> KM/H</small></div>
+        <div className="speed-caption">NISSAN-INSPIRED / RWD CLASS</div>
+      </section>
+
+      <div className="bottom-left">
+        <div className="track-tag"><span className="track-icon">⌁</span><div><b>DOCKSIDE LOOP</b><small>SECTOR 01 — NIGHT</small></div></div>
+      </div>
+      <div className="bottom-right">
+        <div className="key-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>DRIVE</span></div>
+        <div className="key-hint"><kbd>SPACE</kbd><span>HANDBRAKE</span></div>
+        <div className="key-hint"><kbd>R</kbd><span>RESET</span></div>
+      </div>
+
+      {!started && <div className="start-overlay">
+        <button className="start-button" onClick={() => setStarted(true)}><span>ENTER THE SESSION</span><b>↗</b></button>
+        <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE</small>
+      </div>}
+      <div className="corner-label">DRIFT-X <span>BUILD 0.1 // PROTOTYPE</span></div>
+    </main>
+  );
+}
