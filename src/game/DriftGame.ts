@@ -33,8 +33,9 @@ export class DriftGame {
     this.mount = mount;
     this.onUpdate = onUpdate;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
-    this.renderer.shadowMap.enabled = true;
+    const compactDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, compactDevice ? 1.25 : 1.65));
+    this.renderer.shadowMap.enabled = !compactDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
