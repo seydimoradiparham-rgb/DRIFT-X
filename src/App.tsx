@@ -25,6 +25,7 @@ export default function App() {
   const [lap, setLap] = useState(0);
   const [lapTime, setLapTime] = useState(0);
   const [raceTime, setRaceTime] = useState(0);
+  const [gameError, setGameError] = useState("");
   const [bestLap, setBestLap] = useState(() => {
     try { return Number(window.localStorage.getItem('drift-x-best-lap') || 0); }
     catch { return 0; }
@@ -80,7 +81,9 @@ export default function App() {
 
   useEffect(() => {
     if (!mountRef.current) return;
-    const game = new DriftGame(mountRef.current, (state) => {
+    let game: DriftGame;
+    try {
+      game = new DriftGame(mountRef.current, (state) => {
       setSpeed(state.speed);
       setScore(state.score);
       setCombo(state.combo);
@@ -92,9 +95,14 @@ export default function App() {
       setLapTime(state.lapTime);
       setRaceTime(state.raceTime);
       setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
-    });
-    gameRef.current = game;
-    game.setPaused(true);
+      });
+      gameRef.current = game;
+      game.setPaused(true);
+      setGameError("");
+    } catch (error) {
+      setGameError(error instanceof Error ? error.message : "WebGL could not be initialized.");
+      return;
+    }
     return () => { gameRef.current = null; game.destroy(); };
   }, []);
 
@@ -102,6 +110,7 @@ export default function App() {
     <main className={`game-shell${started ? " is-playing" : ""}`}>
       <div className="scene" ref={mountRef} />
       <div className="vignette" />
+      {gameError && <div className="game-error" role="alert"><b>3D SESSION UNAVAILABLE</b><span>This browser could not start the WebGL renderer. Try updating the browser and enabling hardware acceleration.</span><small>{gameError}</small></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="DRIFT X home">
           <span className="brand-mark">D</span>
