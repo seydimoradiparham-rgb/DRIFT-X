@@ -12,6 +12,7 @@ function formatLapTime(seconds: number) {
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<DriftGameInstance | null>(null);
+  const qualityRef = useRef(quality);
   const [speed, setSpeed] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
@@ -54,6 +55,7 @@ export default function App() {
   }, [score, bestScore]);
 
   useEffect(() => {
+    qualityRef.current = quality;
     gameRef.current?.setQuality(quality);
     try { window.localStorage.setItem("drift-x-quality", quality); } catch { /* Quality preference remains for this session. */ }
   }, [quality]);
@@ -129,7 +131,7 @@ export default function App() {
         game = instance;
         gameRef.current = instance;
         instance.setPaused(true);
-        instance.setQuality(quality);
+        instance.setQuality(qualityRef.current);
         setGameError("");
       } catch (error) {
         showError(error);
