@@ -26,6 +26,10 @@ export default function App() {
   const [lapTime, setLapTime] = useState(0);
   const [raceTime, setRaceTime] = useState(0);
   const [gameError, setGameError] = useState("");
+  const [quality, setQuality] = useState<"performance" | "quality">(() => {
+    try { return window.localStorage.getItem("drift-x-quality") === "quality" ? "quality" : "performance"; }
+    catch { return "performance"; }
+  });
   const [bestLap, setBestLap] = useState(() => {
     try { return Number(window.localStorage.getItem('drift-x-best-lap') || 0); }
     catch { return 0; }
@@ -47,6 +51,11 @@ export default function App() {
     try { window.localStorage.setItem('drift-x-best', String(roundedScore)); }
     catch { /* Best score remains available for this session. */ }
   }, [score, bestScore]);
+
+  useEffect(() => {
+    gameRef.current?.setQuality(quality);
+    try { window.localStorage.setItem("drift-x-quality", quality); } catch { /* Quality preference remains for this session. */ }
+  }, [quality]);
 
   useEffect(() => {
     if (bestLap <= 0) return;
@@ -95,6 +104,7 @@ export default function App() {
       });
       gameRef.current = game;
       game.setPaused(true);
+      game.setQuality(quality);
       setGameError("");
     } catch (error) {
       setGameError(error instanceof Error ? error.message : "WebGL could not be initialized.");
@@ -114,7 +124,7 @@ export default function App() {
           <span>DRIFT<span className="brand-accent">X</span></span>
         </a>
         <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
-        <div className="top-actions"><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
+        <div className="top-actions"><button className="pause-button quality-button" onClick={() => setQuality((current) => current === "performance" ? "quality" : "performance")} aria-label="Toggle graphics quality">{quality === "performance" ? "PERF" : "QUALITY"} <span>◈</span></button><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
       </header>
 
       <section className="hero-copy">
