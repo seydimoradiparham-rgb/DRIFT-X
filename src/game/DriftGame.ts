@@ -10,6 +10,7 @@ export class DriftGame {
   private clock = new THREE.Clock();
   private car = new THREE.Group();
   private wheels: THREE.Mesh[] = [];
+  private tailLights: THREE.Mesh[] = [];
   private mount: HTMLElement;
   private keys = new Set<string>();
   private velocity = new THREE.Vector3();
@@ -247,6 +248,7 @@ export class DriftGame {
       const tail = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.13, 0.06), new THREE.MeshBasicMaterial({ color: 0xff315e }));
       tail.position.set(x, 0.82, -2.14);
       this.car.add(tail);
+      this.tailLights.push(tail);
       const beamTarget = new THREE.Object3D();
       beamTarget.position.set(x * 0.65, 0.2, 22);
       this.car.add(beamTarget);
@@ -383,6 +385,10 @@ export class DriftGame {
     const drifting = this.handbrake && Math.abs(this.speed) > 5 && Math.abs(steer) > 0;
     this.car.rotation.z = THREE.MathUtils.lerp(this.car.rotation.z, drifting ? steer * -0.07 : 0, dt * 4);
     this.car.rotation.x = Math.sin(this.clock.elapsedTime * 8) * Math.min(0.012, Math.abs(this.speed) * 0.0003);
+
+    this.tailLights.forEach((light) => {
+      (light.material as THREE.MeshBasicMaterial).color.setHex(reverse ? 0xffa0b0 : 0xff315e);
+    });
 
     this.wheels.forEach((wheel, i) => {
       wheel.rotation.x += this.speed * dt * 1.8;
