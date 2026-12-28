@@ -3,6 +3,7 @@ import { DriftGame } from './game/DriftGame';
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<DriftGame | null>(null);
   const [speed, setSpeed] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
@@ -15,7 +16,9 @@ export default function App() {
       setScore(state.score);
       setCombo(state.combo);
     });
-    return () => game.destroy();
+    gameRef.current = game;
+    game.setPaused(true);
+    return () => { gameRef.current = null; game.destroy(); };
   }, []);
 
   return (
@@ -28,7 +31,7 @@ export default function App() {
           <span>DRIFT<span className="brand-accent">X</span></span>
         </a>
         <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
-        <button className="pause-button" onClick={() => setStarted((v) => !v)}>{started ? 'RESUME' : 'PAUSE'} <span>Ⅱ</span></button>
+        <button className="pause-button" onClick={() => { const next = !started; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button>
       </header>
 
       <section className="hero-copy">
@@ -60,7 +63,7 @@ export default function App() {
       </div>
 
       {!started && <div className="start-overlay">
-        <button className="start-button" onClick={() => setStarted(true)}><span>ENTER THE SESSION</span><b>↗</b></button>
+        <button className="start-button" onClick={() => { setStarted(true); gameRef.current?.setPaused(false); }}><span>ENTER THE SESSION</span><b>↗</b></button>
         <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE</small>
       </div>}
       <div className="corner-label">DRIFT-X <span>BUILD 0.1 // PROTOTYPE</span></div>
