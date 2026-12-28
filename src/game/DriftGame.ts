@@ -31,6 +31,7 @@ export class DriftGame {
   private readonly trackHalfWidth = 6.5;
   private offroad = false;
   private boost = 100;
+  private underglow: THREE.PointLight | null = null;
   private audioContext: AudioContext | null = null;
   private engineOscillator: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
@@ -248,9 +249,9 @@ export class DriftGame {
       beam.castShadow = false;
       this.car.add(beam);
     }
-    const underglow = new THREE.PointLight(0x12d5e7, 7, 5);
-    underglow.position.y = 0.15;
-    this.car.add(underglow);
+    this.underglow = new THREE.PointLight(0x12d5e7, 7, 5);
+    this.underglow.position.y = 0.15;
+    this.car.add(this.underglow);
     this.car.position.set(0, 0, 32);
     this.scene.add(this.car);
     this.camera.position.set(0, 5, 40);
@@ -364,6 +365,7 @@ export class DriftGame {
     this.car.position.addScaledVector(this.velocity, dt);
     this.car.position.y = 0;
     this.car.rotation.y = this.heading;
+    if (this.underglow) this.underglow.intensity = boosting ? 17 : 7;
     const currentLateral = this.velocity.dot(sideVec);
     const driftAngle = Math.atan2(Math.abs(currentLateral), Math.max(1, Math.abs(this.speed)));
     const drifting = this.handbrake && Math.abs(this.speed) > 5 && Math.abs(steer) > 0;
@@ -399,8 +401,10 @@ export class DriftGame {
     const look = this.car.position.clone().add(new THREE.Vector3(Math.sin(this.heading) * 3, 1.1, Math.cos(this.heading) * 3));
     this.camera.lookAt(look);
     const targetFov = 55 + Math.min(9, Math.abs(this.speed) * 0.19);
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 2.5);
-    this.camera.updateProjectionMatrix();
+    if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 2.5);
+      this.camera.updateProjectionMatrix();
+    }
 
     this.smoke.forEach((puff) => {
       if (!puff.visible) return;
@@ -412,7 +416,7 @@ export class DriftGame {
     });
 
     if (this.engineOscillator && this.audioContext) {
-      const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0);
+      const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0) + (boosting ? 28 : 0);
       this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
     }
     this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost });
