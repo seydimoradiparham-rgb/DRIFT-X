@@ -27,6 +27,7 @@ export class DriftGame {
   private audioContext: AudioContext | null = null;
   private engineOscillator: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
+  private muted = false;
 
   constructor(mount: HTMLElement, onUpdate: Update) {
     this.mount = mount;
@@ -254,13 +255,18 @@ export class DriftGame {
     if (this.audioContext.state === 'suspended') void this.audioContext.resume();
   }
 
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    if (this.engineGain && this.audioContext) this.engineGain.gain.setTargetAtTime(muted || this.paused ? 0 : 0.018, this.audioContext.currentTime, 0.06);
+  }
+
   setPaused(paused: boolean) {
     this.paused = paused;
     this.keys.clear();
     this.clock.getDelta();
     if (!paused) this.startEngineAudio();
     if (this.engineGain && this.audioContext) {
-      this.engineGain.gain.setTargetAtTime(paused ? 0 : 0.018, this.audioContext.currentTime, 0.08);
+      this.engineGain.gain.setTargetAtTime(paused || this.muted ? 0 : 0.018, this.audioContext.currentTime, 0.08);
     }
   }
 
