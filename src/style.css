@@ -160,14 +160,24 @@ button:active { -webkit-tap-highlight-color: transparent; }
 
 
 /* Time-attack / lap timing module */
-.lap-timing { display: grid; grid-template-columns: .55fr 1fr 1fr; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.lap-timing { display: grid; grid-template-columns: .8fr .55fr 1fr 1fr; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
 .lap-timing div { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .lap-timing span { color: #78889d; font-size: 6px; font-weight: 800; letter-spacing: .13em; }
 .lap-timing b { color: #e9f8ff; font: 700 11px 'Barlow Condensed'; letter-spacing: .035em; white-space: nowrap; }
 .lap-timing div:nth-child(2) b { color: #55e8e7; }
 .lap-timing div:nth-child(3) b { color: #ff83b7; }
 @media (max-width: 700px) {
-  .game-shell.is-playing .lap-timing { gap: 5px; margin-top: 8px; padding-top: 7px; }
+  .game-shell.is-playing .lap-timing { gap: 4px; margin-top: 8px; padding-top: 7px; }
   .game-shell.is-playing .lap-timing span { font-size: 5px; }
   .game-shell.is-playing .lap-timing b { font-size: 9px; }
 }
+
+
+/* Compact session clock and HUD refinements */
+.lap-timing div:first-child b { color: #b6c8dc; }
+@media (max-width: 700px) {
+  .game-shell.is-playing .lap-timing div:first-child b { font-size: 8px; }
+  .game-shell.is-playing .lap-timing span { letter-spacing: .08em; }
+}
+.pause-button:hover { border-color: rgba(42,220,225,.7); color: #fff; }
+.pause-button:focus-visible, .start-button:focus-visible, .mobile-controls button:focus-visible { outline: 2px solid #72fff2; outline-offset: 3px; }
