@@ -190,15 +190,16 @@ export class DriftGame {
           this.scene.add(pane);
         }
       }
-      if (i % 3 === 0) {
+      if (i % (this.compactDevice ? 6 : 3) === 0) {
         const lamp = new THREE.PointLight(i % 2 ? 0x16d9e8 : 0xff3f9b, 16, 19, 2);
         lamp.position.set(pos.x, 5, pos.z);
         this.scene.add(lamp);
       }
     }
 
-    for (let i = 0; i < 14; i++) {
-      const t = i / 14;
+    const trackLightCount = this.compactDevice ? 7 : 14;
+    for (let i = 0; i < trackLightCount; i++) {
+      const t = i / trackLightCount;
       const p = curve.getPointAt(t);
       const light = new THREE.PointLight(i % 2 ? 0x12cddd : 0xff3f9d, 30, 24, 2);
       light.position.set(p.x, 5.5, p.z);
