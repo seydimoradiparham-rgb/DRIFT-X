@@ -24,6 +24,9 @@ export class DriftGame {
   private smokeCursor = 0;
   private onUpdate: Update;
   private road: THREE.Mesh | null = null;
+  private audioContext: AudioContext | null = null;
+  private engineOscillator: OscillatorNode | null = null;
+  private engineGain: GainNode | null = null;
 
   constructor(mount: HTMLElement, onUpdate: Update) {
     this.mount = mount;
@@ -234,10 +237,31 @@ export class DriftGame {
     else this.keys.delete(key);
   }
 
+  private startEngineAudio() {
+    if (!this.audioContext) {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      this.audioContext = new AudioContextClass();
+      this.engineOscillator = this.audioContext.createOscillator();
+      this.engineGain = this.audioContext.createGain();
+      this.engineOscillator.type = 'sawtooth';
+      this.engineOscillator.frequency.value = 48;
+      this.engineGain.gain.value = 0;
+      this.engineOscillator.connect(this.engineGain);
+      this.engineGain.connect(this.audioContext.destination);
+      this.engineOscillator.start();
+    }
+    if (this.audioContext.state === 'suspended') void this.audioContext.resume();
+  }
+
   setPaused(paused: boolean) {
     this.paused = paused;
     this.keys.clear();
     this.clock.getDelta();
+    if (!paused) this.startEngineAudio();
+    if (this.engineGain && this.audioContext) {
+      this.engineGain.gain.setTargetAtTime(paused ? 0 : 0.018, this.audioContext.currentTime, 0.08);
+    }
   }
 
   private resetCar() {
@@ -317,6 +341,10 @@ export class DriftGame {
       if (mat.opacity <= 0.015) puff.visible = false;
     });
 
+    if (this.engineOscillator && this.audioContext) {
+      const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0);
+      this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
+    }
     this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo });
     this.renderer.render(this.scene, this.camera);
   };
@@ -344,6 +372,9 @@ export class DriftGame {
     window.removeEventListener('resize', this.resize);
     window.removeEventListener('keydown', this.keyDown);
     window.removeEventListener('keyup', this.keyUp);
+    this.engineGain?.disconnect();
+    this.engineOscillator?.stop();
+    void this.audioContext?.close();
     this.renderer.dispose();
     this.mount.removeChild(this.renderer.domElement);
   }
