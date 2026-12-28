@@ -55,7 +55,7 @@ export default function App() {
   }, []);
 
   return (
-    <main className="game-shell">
+    <main className={`game-shell${started ? " is-playing" : ""}`}>
       <div className="scene" ref={mountRef} />
       <div className="vignette" />
       <header className="topbar">
@@ -76,6 +76,7 @@ export default function App() {
 
       <section className="score-panel">
         <div className="panel-label">DRIFT SCORE <span>✳</span></div>
+        {drifting && <div className="drift-status" role="status"><i /> DRIFT ACTIVE</div>}
         <div className="score-value">{Math.floor(score).toString().padStart(6, '0')}</div>
         <div className="combo-row"><span className="combo-pill">{combo.toFixed(1)}x</span><span>ANGLE MULTIPLIER</span></div>
         <div className="angle-readout"><span>{drifting ? 'DRIFT ANGLE' : 'ANGLE'}</span><b>{Math.round(driftAngle)}°</b></div>
@@ -87,7 +88,7 @@ export default function App() {
         <div className="speed-number">{Math.round(speed).toString().padStart(3, '0')}<small> KM/H</small></div>
         <div className="gear-readout">GEAR <b>{speed < 2 ? 'N' : Math.min(6, Math.max(1, Math.ceil(speed / 32)))}</b></div>
         <div className="boost-readout"><span>NITRO</span><div><i style={{ width: `${boost}%` }} /></div><b>{Math.round(boost)}%</b></div>
-        <div className="speed-caption">{offroad ? "OFF TRACK — LOW GRIP" : "NISSAN-INSPIRED / RWD CLASS"}</div>
+        <div className={`speed-caption${offroad ? " is-offroad" : ""}`}>{offroad ? "OFF TRACK — LOW GRIP" : drifting ? "SLIDE CONTROL / RWD" : "NISSAN-INSPIRED / RWD CLASS"}</div>
       </section>
 
       <div className="bottom-left">
