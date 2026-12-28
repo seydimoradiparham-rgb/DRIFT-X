@@ -20,9 +20,10 @@ export default function App() {
   const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
 
   useEffect(() => {
-    if (score <= bestScore) return;
-    setBestScore(score);
-    try { window.localStorage.setItem('drift-x-best', String(Math.floor(score))); }
+    const roundedScore = Math.floor(score);
+    if (roundedScore <= Math.floor(bestScore)) return;
+    setBestScore(roundedScore);
+    try { window.localStorage.setItem('drift-x-best', String(roundedScore)); }
     catch { /* Best score remains available for this session. */ }
   }, [score, bestScore]);
 
