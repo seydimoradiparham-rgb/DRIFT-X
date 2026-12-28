@@ -25,6 +25,7 @@ export class DriftGame {
   private onUpdate: Update;
   private road: THREE.Mesh | null = null;
   private trackCurve: THREE.CatmullRomCurve3 | null = null;
+  private trackSamples: THREE.Vector3[] = [];
   private readonly trackHalfWidth = 6.5;
   private offroad = false;
   private audioContext: AudioContext | null = null;
@@ -90,6 +91,7 @@ export class DriftGame {
     ];
     const curve = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.18);
     this.trackCurve = curve;
+    this.trackSamples = Array.from({ length: 180 }, (_, i) => curve.getPointAt(i / 180));
     const roadGeometry = this.makeRoad(curve, 13, 180);
     const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x252a35, roughness: 0.42, metalness: 0.18 });
     this.road = new THREE.Mesh(roadGeometry, roadMaterial);
@@ -372,10 +374,9 @@ export class DriftGame {
   };
 
   private isOffroad(position: THREE.Vector3) {
-    if (!this.trackCurve) return false;
+    if (this.trackSamples.length === 0) return false;
     let nearestSq = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < 180; i++) {
-      const point = this.trackCurve.getPointAt(i / 180);
+    for (const point of this.trackSamples) {
       const dx = position.x - point.x;
       const dz = position.z - point.z;
       const distanceSq = dx * dx + dz * dz;
