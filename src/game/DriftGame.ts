@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number; driftAngle: number; drifting: boolean; lap: number; lapTime: number; bestLap: number; raceTime: number };
+type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number; driftAngle: number; drifting: boolean; lap: number; lapTime: number; lastLapTime: number; bestLap: number; raceTime: number };
 type Update = (telemetry: Telemetry) => void;
 
 export class DriftGame {
@@ -46,6 +46,7 @@ export class DriftGame {
   private quality: "performance" | "quality" = "performance";
   private lap = 0;
   private lapElapsed = 0;
+  private lastLapTime = 0;
   private raceElapsed = 0;
   private bestLap = 0;
   private lapArmed = false;
@@ -382,10 +383,11 @@ export class DriftGame {
     this.boost = 100;
     this.lap = 0;
     this.lapElapsed = 0;
+    this.lastLapTime = 0;
     this.raceElapsed = 0;
     this.lapArmed = false;
     this.previousFinishSide = 0;
-    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false, lap: 0, lapTime: 0, bestLap: this.bestLap, raceTime: 0 });
+    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false, lap: 0, lapTime: 0, lastLapTime: 0, bestLap: this.bestLap, raceTime: 0 });
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -432,7 +434,10 @@ export class DriftGame {
     const finishSide = this.car.position.clone().sub(this.startPosition).dot(this.finishTangent);
     if (finishSide > 2) this.lapArmed = true;
     if (this.lapArmed && this.previousFinishSide < 0 && finishSide >= 0 && Math.abs(this.speed) > 4) {
-      if (this.lap > 0 && this.lapElapsed > 8) this.bestLap = this.bestLap > 0 ? Math.min(this.bestLap, this.lapElapsed) : this.lapElapsed;
+      if (this.lap > 0 && this.lapElapsed > 8) {
+        this.lastLapTime = this.lapElapsed;
+        this.bestLap = this.bestLap > 0 ? Math.min(this.bestLap, this.lastLapTime) : this.lastLapTime;
+      }
       this.lap += 1;
       this.lapElapsed = 0;
       this.lapArmed = false;
@@ -503,7 +508,7 @@ export class DriftGame {
     this.telemetryTimer += dt;
     if (this.telemetryTimer >= 1 / 20) {
       this.telemetryTimer %= 1 / 20;
-      this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08, lap: this.lap, lapTime: this.lapElapsed, bestLap: this.bestLap, raceTime: this.raceElapsed });
+      this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08, lap: this.lap, lapTime: this.lapElapsed, lastLapTime: this.lastLapTime, bestLap: this.bestLap, raceTime: this.raceElapsed });
     }
     this.renderer.render(this.scene, this.camera);
   };
