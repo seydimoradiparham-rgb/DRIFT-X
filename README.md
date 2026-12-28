@@ -1,5 +1,7 @@
 # DRIFT-X
 
+[![Build](https://github.com/seydimoradiparham-rgb/DRIFT-X/actions/workflows/build.yml/badge.svg)](https://github.com/seydimoradiparham-rgb/DRIFT-X/actions/workflows/build.yml)
+
 A neon-night 3D drift-driving game for the browser, built with React, TypeScript and Three.js.
 
 ## Features
