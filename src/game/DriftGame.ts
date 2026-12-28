@@ -34,6 +34,7 @@ export class DriftGame {
   private readonly trackHalfWidth = 6.5;
   private offroad = false;
   private boost = 100;
+  private telemetryTimer = 0;
   private underglow: THREE.PointLight | null = null;
   private audioContext: AudioContext | null = null;
   private engineOscillator: OscillatorNode | null = null;
@@ -437,7 +438,11 @@ export class DriftGame {
       const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0) + (boosting ? 28 : 0);
       this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
     }
-    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08 });
+    this.telemetryTimer += dt;
+    if (this.telemetryTimer >= 1 / 20) {
+      this.telemetryTimer %= 1 / 20;
+      this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08 });
+    }
     this.renderer.render(this.scene, this.camera);
   };
 
