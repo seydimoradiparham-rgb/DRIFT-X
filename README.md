@@ -7,14 +7,15 @@ A neon-night 3D drift-driving game for the browser, built with React, TypeScript
 - Procedural 3D city circuit with neon edge lighting
 - Rear-wheel-drive-inspired arcade handling and handbrake drifting
 - Live drift score, combo multiplier and drift-angle telemetry
-- Neon start/finish gate, lap counter, live lap timer and locally saved best lap
+- Neon start/finish gate, lap counter, live lap timer, session clock and locally saved best lap
 - Tire smoke and fading tire marks
 - Rechargeable nitro boost
 - Chase camera with speed-sensitive field of view
 - Off-track grip and speed penalties
 - Personal-best score saved locally in the browser
 - Engine audio with a mute control
-- Keyboard and touch-screen driving controls
+- Keyboard and touch-screen driving controls, including P / Escape pause shortcuts
+- Clear fallback message when WebGL cannot initialize
 - Mobile-friendly rendering settings
 
 ## Controls
@@ -28,7 +29,7 @@ A neon-night 3D drift-driving game for the browser, built with React, TypeScript
 | Nitro boost | Hold Shift while accelerating | NOS |
 | Reverse / brake | S / Down Arrow | REV |
 | Reset car | R | RESET button |
-| Pause / resume | UI button | UI button |
+| Pause / resume | P / Escape | UI button |
 
 ## Development
 
