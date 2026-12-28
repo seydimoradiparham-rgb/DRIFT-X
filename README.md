@@ -1,14 +1,48 @@
 # DRIFT-X
 
-A 3D browser drift-driving game built with React, TypeScript and Three.js.
+A neon-night 3D drift-driving game for the browser, built with React, TypeScript and Three.js.
+
+## Features
+
+- Procedural 3D city circuit with neon edge lighting
+- Rear-wheel-drive-inspired arcade handling and handbrake drifting
+- Live drift score, combo multiplier and drift-angle telemetry
+- Tire smoke and fading tire marks
+- Rechargeable nitro boost
+- Chase camera with speed-sensitive field of view
+- Off-track grip and speed penalties
+- Personal-best score saved locally in the browser
+- Engine audio with a mute control
+- Keyboard and touch-screen driving controls
+- Mobile-friendly rendering settings
+
+## Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Accelerate | W / Up Arrow | GAS |
+| Reverse / brake | S / Down Arrow | — |
+| Steer | A / D or Arrow Keys | Left / Right |
+| Handbrake drift | Space | DRIFT |
+| Nitro boost | Hold Shift while accelerating | NOS |
+| Reset car | R | RESET button |
+| Pause / resume | UI button | UI button |
 
 ## Development
+
+Requires Node.js 20 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-## First milestone
+Create a production build:
 
-A playable 3D drift prototype with keyboard controls, a chase camera, drift scoring, tire smoke and a neon night track.
+```bash
+npm run build
+```
+
+## Notes
+
+The current driving model is an arcade prototype, not a full vehicle simulation. Personal-best data is stored in the browser's local storage and is not synced between devices.
