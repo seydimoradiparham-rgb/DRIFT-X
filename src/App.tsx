@@ -31,11 +31,11 @@ export default function App() {
     catch { return "performance"; }
   });
   const [bestLap, setBestLap] = useState(() => {
-    try { return Number(window.localStorage.getItem('drift-x-best-lap') || 0); }
+    try { const value = Number(window.localStorage.getItem("drift-x-best-lap") || 0); return Number.isFinite(value) && value > 0 ? value : 0; }
     catch { return 0; }
   });
   const [bestScore, setBestScore] = useState(() => {
-    try { return Number(window.localStorage.getItem('drift-x-best') || 0); }
+    try { const value = Number(window.localStorage.getItem("drift-x-best") || 0); return Number.isFinite(value) && value >= 0 ? value : 0; }
     catch { return 0; }
   });
   const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
@@ -73,6 +73,16 @@ export default function App() {
     window.addEventListener("keydown", handleSessionKeys);
     return () => window.removeEventListener("keydown", handleSessionKeys);
   }, [sessionEntered, started]);
+
+  useEffect(() => {
+    const pauseOnBlur = () => {
+      if (!started) return;
+      setStarted(false);
+      gameRef.current?.setPaused(true);
+    };
+    window.addEventListener("blur", pauseOnBlur);
+    return () => window.removeEventListener("blur", pauseOnBlur);
+  }, [started]);
 
   useEffect(() => {
     const handleVisibility = () => {
