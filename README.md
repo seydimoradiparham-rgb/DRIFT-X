@@ -24,7 +24,6 @@ A neon-night 3D drift-driving game for the browser, built with React, TypeScript
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Accelerate | W / Up Arrow | GAS |
-| Reverse / brake | S / Down Arrow | REV |
 | Steer | A / D or Arrow Keys | Left / Right |
 | Handbrake drift | Space | DRIFT |
 | Nitro boost | Hold Shift while accelerating | NOS |
