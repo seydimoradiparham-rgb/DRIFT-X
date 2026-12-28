@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DriftGame } from './game/DriftGame';
+import type { DriftGame as DriftGameInstance } from './game/DriftGame';
 
 function formatLapTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds <= 0) return '--:--.---';
@@ -11,7 +11,7 @@ function formatLapTime(seconds: number) {
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
-  const gameRef = useRef<DriftGame | null>(null);
+  const gameRef = useRef<DriftGameInstance | null>(null);
   const [speed, setSpeed] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(1);
@@ -98,31 +98,49 @@ export default function App() {
 
   useEffect(() => {
     if (!mountRef.current) return;
-    let game: DriftGame;
-    try {
-      game = new DriftGame(mountRef.current, (state) => {
-      setSpeed(state.speed);
-      setScore(state.score);
-      setCombo(state.combo);
-      setOffroad(state.offroad);
-      setBoost(state.boost);
-      setDriftAngle(state.driftAngle);
-      setDrifting(state.drifting);
-      setLap(state.lap);
-      setLapTime(state.lapTime);
-      setLastLapTime(state.lastLapTime);
-      setRaceTime(state.raceTime);
-      setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
-      });
-      gameRef.current = game;
-      game.setPaused(true);
-      game.setQuality(quality);
-      setGameError("");
-    } catch (error) {
-      setGameError(error instanceof Error ? error.message : "WebGL could not be initialized.");
-      return;
-    }
-    return () => { gameRef.current = null; game.destroy(); };
+    let disposed = false;
+    let game: DriftGameInstance | null = null;
+
+    const showError = (error: unknown) => {
+      if (!disposed) setGameError(error instanceof Error ? error.message : "WebGL could not be initialized.");
+    };
+
+    void import('./game/DriftGame').then(({ DriftGame }) => {
+      if (disposed || !mountRef.current) return;
+      try {
+        const instance = new DriftGame(mountRef.current, (state) => {
+          setSpeed(state.speed);
+          setScore(state.score);
+          setCombo(state.combo);
+          setOffroad(state.offroad);
+          setBoost(state.boost);
+          setDriftAngle(state.driftAngle);
+          setDrifting(state.drifting);
+          setLap(state.lap);
+          setLapTime(state.lapTime);
+          setLastLapTime(state.lastLapTime);
+          setRaceTime(state.raceTime);
+          setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
+        });
+        if (disposed) {
+          instance.destroy();
+          return;
+        }
+        game = instance;
+        gameRef.current = instance;
+        instance.setPaused(true);
+        instance.setQuality(quality);
+        setGameError("");
+      } catch (error) {
+        showError(error);
+      }
+    }).catch(showError);
+
+    return () => {
+      disposed = true;
+      if (gameRef.current === game) gameRef.current = null;
+      game?.destroy();
+    };
   }, []);
 
   return (
