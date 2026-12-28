@@ -238,6 +238,16 @@ export class DriftGame {
       const tail = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.13, 0.06), new THREE.MeshBasicMaterial({ color: 0xff315e }));
       tail.position.set(x, 0.82, -2.14);
       this.car.add(tail);
+      if (x < 0) {
+        const beamTarget = new THREE.Object3D();
+        beamTarget.position.set(x * 0.65, 0.2, 22);
+        this.car.add(beamTarget);
+        const beam = new THREE.SpotLight(0xbdeeff, 18, 42, 0.34, 0.65, 1.4);
+        beam.position.set(x, 0.78, 2.05);
+        beam.target = beamTarget;
+        beam.castShadow = false;
+        this.car.add(beam);
+      }
     }
     const underglow = new THREE.PointLight(0x12d5e7, 7, 5);
     underglow.position.y = 0.15;
@@ -385,6 +395,9 @@ export class DriftGame {
     this.camera.position.lerp(target, 1 - Math.pow(0.001, dt));
     const look = this.car.position.clone().add(new THREE.Vector3(Math.sin(this.heading) * 3, 1.1, Math.cos(this.heading) * 3));
     this.camera.lookAt(look);
+    const targetFov = 55 + Math.min(9, Math.abs(this.speed) * 0.19);
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 2.5);
+    this.camera.updateProjectionMatrix();
 
     this.smoke.forEach((puff) => {
       if (!puff.visible) return;
