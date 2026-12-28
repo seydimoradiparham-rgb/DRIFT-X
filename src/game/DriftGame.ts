@@ -270,6 +270,10 @@ export class DriftGame {
     }
   }
 
+  reset() {
+    this.resetCar();
+  }
+
   private resetCar() {
     this.car.position.set(0, 0, 32);
     this.heading = 0;
