@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number };
+type Telemetry = { speed: number; score: number; combo: number; offroad: boolean; boost: number; driftAngle: number; drifting: boolean };
 type Update = (telemetry: Telemetry) => void;
 
 export class DriftGame {
@@ -331,7 +331,7 @@ export class DriftGame {
     this.skidTimer = 0;
     this.offroad = false;
     this.boost = 100;
-    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100 });
+    this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false });
   }
 
   private animate = () => {
@@ -429,7 +429,7 @@ export class DriftGame {
       const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0) + (boosting ? 28 : 0);
       this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
     }
-    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost });
+    this.onUpdate({ speed: Math.abs(this.speed) * 3.6, score: this.score, combo: this.combo, offroad: this.offroad, boost: this.boost, driftAngle: drifting ? THREE.MathUtils.radToDeg(driftAngle) : 0, drifting: drifting && !this.offroad && driftAngle > 0.08 });
     this.renderer.render(this.scene, this.camera);
   };
 
