@@ -112,6 +112,7 @@ export default function App() {
           <button className="touch-brake" onPointerDown={() => hold('space', true)} onPointerUp={() => hold('space', false)} onPointerCancel={() => hold('space', false)} onPointerLeave={() => hold('space', false)}>DRIFT</button>
           <button className="touch-gas" onPointerDown={() => hold('keyw', true)} onPointerUp={() => hold('keyw', false)} onPointerCancel={() => hold('keyw', false)} onPointerLeave={() => hold('keyw', false)}>GAS</button>
           <button className="touch-nitro" onPointerDown={() => hold('shiftleft', true)} onPointerUp={() => hold('shiftleft', false)} onPointerCancel={() => hold('shiftleft', false)} onPointerLeave={() => hold('shiftleft', false)}>NOS</button>
+          <button className="touch-reverse" onPointerDown={() => hold('keys', true)} onPointerUp={() => hold('keys', false)} onPointerCancel={() => hold('keys', false)} onPointerLeave={() => hold('keys', false)}>REV</button>
         </div>
       </div>}
       <div className="corner-label">DRIFT-X <span>BUILD 0.3 // NITRO + DRIFT</span></div>
