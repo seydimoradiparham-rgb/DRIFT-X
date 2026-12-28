@@ -310,6 +310,7 @@ export class DriftGame {
   setPaused(paused: boolean) {
     this.paused = paused;
     this.keys.clear();
+    this.handbrake = false;
     this.clock.getDelta();
     if (!paused) this.startEngineAudio();
     if (this.engineGain && this.audioContext) {
@@ -331,19 +332,18 @@ export class DriftGame {
     this.combo = 1;
     this.car.rotation.set(0, this.startHeading, 0);
     this.keys.clear();
+    this.handbrake = false;
     this.smoke.forEach((puff) => { puff.visible = false; });
     this.skidMarks.forEach((mark) => { mark.visible = false; mark.userData.age = 0; });
     this.skidTimer = 0;
     this.offroad = false;
     this.boost = 100;
     this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false, boost: 100, driftAngle: 0, drifting: false });
+    this.renderer.render(this.scene, this.camera);
   }
 
   private animate = () => {
-    if (this.paused) {
-      this.renderer.render(this.scene, this.camera);
-      return;
-    }
+    if (this.paused) return;
     const dt = Math.min(this.clock.getDelta(), 0.035);
     const forward = this.keys.has('keyw') || this.keys.has('arrowup');
     const reverse = this.keys.has('keys') || this.keys.has('arrowdown');
@@ -503,6 +503,7 @@ export class DriftGame {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    if (this.paused) this.renderer.render(this.scene, this.camera);
   };
 
   destroy() {
@@ -514,7 +515,15 @@ export class DriftGame {
     this.engineGain?.disconnect();
     this.engineOscillator?.stop();
     void this.audioContext?.close();
+    this.scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.material) {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => material.dispose());
+      }
+    });
     this.renderer.dispose();
-    this.mount.removeChild(this.renderer.domElement);
+    if (this.renderer.domElement.parentElement === this.mount) this.mount.removeChild(this.renderer.domElement);
   }
 }
