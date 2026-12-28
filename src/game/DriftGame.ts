@@ -21,6 +21,9 @@ export class DriftGame {
   private paused = true;
   private smoke: THREE.Mesh[] = [];
   private smokeCursor = 0;
+  private skidMarks: THREE.Mesh[] = [];
+  private skidCursor = 0;
+  private skidTimer = 0;
   private onUpdate: Update;
   private road: THREE.Mesh | null = null;
   private trackCurve: THREE.CatmullRomCurve3 | null = null;
@@ -47,6 +50,7 @@ export class DriftGame {
     this.buildWorld();
     this.buildCar();
     this.buildSmoke();
+    this.buildSkidMarks();
     this.resize();
     window.addEventListener('resize', this.resize);
     window.addEventListener('keydown', this.keyDown);
@@ -290,6 +294,8 @@ export class DriftGame {
     this.car.rotation.set(0, 0, 0);
     this.keys.clear();
     this.smoke.forEach((puff) => { puff.visible = false; });
+    this.skidMarks.forEach((mark) => { mark.visible = false; mark.userData.age = 0; });
+    this.skidTimer = 0;
     this.offroad = false;
     this.onUpdate({ speed: 0, score: 0, combo: 1, offroad: false });
   }
@@ -343,12 +349,23 @@ export class DriftGame {
     });
 
     if (drifting && !this.offroad && driftAngle > 0.08) {
+      this.skidTimer += dt;
+      if (this.skidTimer >= 0.055) { this.spawnSkidMarks(); this.skidTimer = 0; }
       this.score += Math.abs(this.speed) * driftAngle * this.combo * dt * 35;
       this.combo = Math.min(5, 1 + driftAngle * 3.5 + Math.abs(this.speed) / 45);
       this.spawnSmoke();
     } else {
+      this.skidTimer = 0;
       this.combo = THREE.MathUtils.lerp(this.combo, 1, dt * 1.5);
     }
+
+    this.skidMarks.forEach((mark) => {
+      if (!mark.visible) return;
+      mark.userData.age += dt;
+      const age = mark.userData.age as number;
+      (mark.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.38 * (1 - age / 12));
+      if (age >= 12) mark.visible = false;
+    });
 
     const target = this.car.position.clone().add(new THREE.Vector3(-Math.sin(this.heading) * 8, 5.2, -Math.cos(this.heading) * 8));
     this.camera.position.lerp(target, 1 - Math.pow(0.001, dt));
@@ -382,6 +399,35 @@ export class DriftGame {
       if (distanceSq < nearestSq) nearestSq = distanceSq;
     }
     return nearestSq > (this.trackHalfWidth - 0.45) ** 2;
+  }
+
+  private buildSkidMarks() {
+    const geometry = new THREE.PlaneGeometry(0.16, 1.05);
+    for (let i = 0; i < 96; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: 0x080a0e, transparent: true, opacity: 0, depthWrite: false });
+      const mark = new THREE.Mesh(geometry, material);
+      mark.rotation.x = -Math.PI / 2;
+      mark.position.y = 0.025;
+      mark.visible = false;
+      mark.userData.age = 0;
+      this.scene.add(mark);
+      this.skidMarks.push(mark);
+    }
+  }
+
+  private spawnSkidMarks() {
+    for (const x of [-0.82, 0.82]) {
+      const mark = this.skidMarks[this.skidCursor++ % this.skidMarks.length];
+      mark.position.set(
+        this.car.position.x + Math.cos(this.heading) * x - Math.sin(this.heading) * -1.35,
+        0.026,
+        this.car.position.z - Math.sin(this.heading) * x - Math.cos(this.heading) * -1.35
+      );
+      mark.rotation.y = this.heading;
+      mark.userData.age = 0;
+      mark.visible = true;
+      (mark.material as THREE.MeshBasicMaterial).opacity = 0.38;
+    }
   }
 
   private spawnSmoke() {
