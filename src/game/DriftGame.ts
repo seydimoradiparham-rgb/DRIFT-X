@@ -102,9 +102,23 @@ export class DriftGame {
     this.road.receiveShadow = true;
     this.scene.add(this.road);
 
-    const edge = new THREE.Mesh(new THREE.TubeGeometry(curve, 180, 0.09, 6, true), new THREE.MeshBasicMaterial({ color: 0x19c9d8 }));
-    edge.position.y = 0.1;
+    const edge = new THREE.Mesh(new THREE.TubeGeometry(curve, 180, 0.045, 6, true), new THREE.MeshBasicMaterial({ color: 0x19c9d8 }));
+    edge.position.y = 0.08;
     this.scene.add(edge);
+    const leftEdge: THREE.Vector3[] = [];
+    const rightEdge: THREE.Vector3[] = [];
+    for (let i = 0; i < 180; i++) {
+      const t = i / 180;
+      const p = curve.getPointAt(t);
+      const tangent = curve.getTangentAt(t);
+      const side = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+      leftEdge.push(p.clone().addScaledVector(side, 6.35));
+      rightEdge.push(p.clone().addScaledVector(side, -6.35));
+    }
+    const cyanEdge = new THREE.CatmullRomCurve3(leftEdge, true, 'catmullrom', 0.12);
+    const pinkEdge = new THREE.CatmullRomCurve3(rightEdge, true, 'catmullrom', 0.12);
+    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(cyanEdge, 180, 0.075, 6, true), new THREE.MeshBasicMaterial({ color: 0x19dce8 })));
+    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(pinkEdge, 180, 0.075, 6, true), new THREE.MeshBasicMaterial({ color: 0xff3f9b })));
 
     const dashMat = new THREE.MeshBasicMaterial({ color: 0x9da9bb });
     for (let i = 0; i < 90; i++) {
