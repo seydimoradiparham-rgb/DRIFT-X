@@ -21,7 +21,7 @@ A neon-night 3D drift-driving game for the browser, built with React, TypeScript
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Accelerate | W / Up Arrow | GAS |
-| Reverse / brake | S / Down Arrow | — |
+| Reverse / brake | S / Down Arrow | REV |
 | Steer | A / D or Arrow Keys | Left / Right |
 | Handbrake drift | Space | DRIFT |
 | Nitro boost | Hold Shift while accelerating | NOS |
@@ -44,6 +44,10 @@ Create a production build:
 npm run build
 ```
 
-## Notes
+## Compatibility and notes
 
-The current driving model is an arcade prototype, not a full vehicle simulation. Personal-best data is stored in the browser's local storage and is not synced between devices.
+- Use a recent desktop or mobile browser with WebGL enabled.
+- The first start gesture enables the synthesized engine audio; use SOUND ON/OFF to control it.
+- The game uses an arcade driving model, not a full vehicle simulation.
+- Personal-best data is stored locally in the browser and is not synced between devices.
+- On smaller devices, rendering quality is reduced automatically to keep controls responsive.
