@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { DriftGame } from './game/DriftGame';
 
+function formatLapTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '--:--.---';
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const whole = Math.floor(seconds % 60).toString().padStart(2, '0');
+  const millis = Math.floor((seconds % 1) * 1000).toString().padStart(3, '0');
+  return `${minutes}:${whole}.${millis}`;
+}
+
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<DriftGame | null>(null);
@@ -14,6 +22,12 @@ export default function App() {
   const [boost, setBoost] = useState(100);
   const [driftAngle, setDriftAngle] = useState(0);
   const [drifting, setDrifting] = useState(false);
+  const [lap, setLap] = useState(0);
+  const [lapTime, setLapTime] = useState(0);
+  const [bestLap, setBestLap] = useState(() => {
+    try { return Number(window.localStorage.getItem('drift-x-best-lap') || 0); }
+    catch { return 0; }
+  });
   const [bestScore, setBestScore] = useState(() => {
     try { return Number(window.localStorage.getItem('drift-x-best') || 0); }
     catch { return 0; }
@@ -27,6 +41,12 @@ export default function App() {
     try { window.localStorage.setItem('drift-x-best', String(roundedScore)); }
     catch { /* Best score remains available for this session. */ }
   }, [score, bestScore]);
+
+  useEffect(() => {
+    if (bestLap <= 0) return;
+    try { window.localStorage.setItem('drift-x-best-lap', String(bestLap)); }
+    catch { /* Best lap remains available for this session. */ }
+  }, [bestLap]);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -49,6 +69,9 @@ export default function App() {
       setBoost(state.boost);
       setDriftAngle(state.driftAngle);
       setDrifting(state.drifting);
+      setLap(state.lap);
+      setLapTime(state.lapTime);
+      setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
     });
     gameRef.current = game;
     game.setPaused(true);
@@ -83,6 +106,7 @@ export default function App() {
         <div className="angle-readout"><span>{drifting ? 'DRIFT ANGLE' : 'ANGLE'}</span><b>{Math.round(driftAngle)}°</b></div>
         <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
         <div className="best-score">PERSONAL BEST <b>{Math.floor(bestScore).toString().padStart(6, '0')}</b></div>
+        <div className="lap-timing"><div><span>LAP</span><b>{lap.toString().padStart(2, '0')}</b></div><div><span>CURRENT</span><b>{formatLapTime(lapTime)}</b></div><div><span>BEST LAP</span><b>{formatLapTime(bestLap)}</b></div></div>
       </section>
 
       <section className="speed-panel">
