@@ -9,6 +9,7 @@ export default function App() {
   const [combo, setCombo] = useState(1);
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [offroad, setOffroad] = useState(false);
   const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export default function App() {
       setSpeed(state.speed);
       setScore(state.score);
       setCombo(state.combo);
+      setOffroad(state.offroad);
     });
     gameRef.current = game;
     game.setPaused(true);
@@ -52,7 +54,7 @@ export default function App() {
 
       <section className="speed-panel">
         <div className="speed-number">{Math.round(speed).toString().padStart(3, '0')}<small> KM/H</small></div>
-        <div className="speed-caption">NISSAN-INSPIRED / RWD CLASS</div>
+        <div className="speed-caption">{offroad ? "OFF TRACK — LOW GRIP" : "NISSAN-INSPIRED / RWD CLASS"}</div>
       </section>
 
       <div className="bottom-left">
