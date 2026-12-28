@@ -16,7 +16,8 @@ A neon-night 3D drift-driving game for the browser, built with React, TypeScript
 - Engine audio with a mute control
 - Keyboard and touch-screen driving controls, including P / Escape pause shortcuts
 - Clear fallback message when WebGL cannot initialize
-- Mobile-friendly rendering settings
+- Persistent graphics quality presets: Performance and Quality (desktop)
+- Mobile-friendly rendering settings with conservative defaults
 
 ## Controls
 
