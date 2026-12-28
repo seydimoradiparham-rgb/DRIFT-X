@@ -187,3 +187,9 @@ button:active { -webkit-tap-highlight-color: transparent; }
 .game-error b { color: #ff83a9; font-size: 11px; letter-spacing: .18em; }
 .game-error span { color: #e4edf7; font-size: 12px; line-height: 1.7; }
 .game-error small { color: #8292a7; font-size: 9px; overflow-wrap: anywhere; }
+
+
+/* User-selectable renderer quality */
+.quality-button { border-color: rgba(42,220,225,.35); }
+.quality-button span { color: #a4fff2; }
+@media (pointer: coarse), (max-width: 760px) { .quality-button { display: none; } }
