@@ -39,6 +39,8 @@ export class DriftGame {
   private audioContext: AudioContext | null = null;
   private engineOscillator: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
+  private skidOscillator: OscillatorNode | null = null;
+  private skidGain: GainNode | null = null;
   private muted = false;
   private lap = 0;
   private lapElapsed = 0;
@@ -318,6 +320,14 @@ export class DriftGame {
       this.engineOscillator.connect(this.engineGain);
       this.engineGain.connect(this.audioContext.destination);
       this.engineOscillator.start();
+      this.skidOscillator = this.audioContext.createOscillator();
+      this.skidGain = this.audioContext.createGain();
+      this.skidOscillator.type = 'triangle';
+      this.skidOscillator.frequency.value = 180;
+      this.skidGain.gain.value = 0;
+      this.skidOscillator.connect(this.skidGain);
+      this.skidGain.connect(this.audioContext.destination);
+      this.skidOscillator.start();
     }
     if (this.audioContext.state === 'suspended') void this.audioContext.resume();
   }
@@ -325,6 +335,7 @@ export class DriftGame {
   setMuted(muted: boolean) {
     this.muted = muted;
     if (this.engineGain && this.audioContext) this.engineGain.gain.setTargetAtTime(muted || this.paused ? 0 : 0.018, this.audioContext.currentTime, 0.06);
+    if (this.skidGain && this.audioContext && (muted || this.paused)) this.skidGain.gain.setTargetAtTime(0, this.audioContext.currentTime, 0.05);
   }
 
   setPaused(paused: boolean) {
@@ -336,6 +347,7 @@ export class DriftGame {
     if (this.engineGain && this.audioContext) {
       this.engineGain.gain.setTargetAtTime(paused || this.muted ? 0 : 0.018, this.audioContext.currentTime, 0.08);
     }
+    if (this.skidGain && this.audioContext && paused) this.skidGain.gain.setTargetAtTime(0, this.audioContext.currentTime, 0.05);
   }
 
   reset() {
@@ -474,6 +486,10 @@ export class DriftGame {
       const rpmTone = 48 + Math.abs(this.speed) * 3.1 + (forward ? 18 : 0) + (boosting ? 28 : 0);
       this.engineOscillator.frequency.setTargetAtTime(rpmTone, this.audioContext.currentTime, 0.06);
     }
+    if (this.skidOscillator && this.skidGain && this.audioContext) {
+      this.skidOscillator.frequency.setTargetAtTime(150 + driftAngle * 420, this.audioContext.currentTime, 0.04);
+      this.skidGain.gain.setTargetAtTime(!this.muted && drifting && !this.offroad ? Math.min(0.014, driftAngle * 0.035) : 0, this.audioContext.currentTime, 0.07);
+    }
     this.telemetryTimer += dt;
     if (this.telemetryTimer >= 1 / 20) {
       this.telemetryTimer %= 1 / 20;
@@ -550,6 +566,7 @@ export class DriftGame {
     window.removeEventListener('blur', this.clearControls);
     this.engineGain?.disconnect();
     this.engineOscillator?.stop();
+    this.skidOscillator?.stop();
     void this.audioContext?.close();
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
