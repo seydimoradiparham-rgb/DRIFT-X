@@ -9,7 +9,7 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useRef<Controls>(emptyControls());
   const running = useRef(false);
-  const stateRef = useRef({ x: 0, y: -390, heading: 0, vx: 0, vy: 0, score: 0, marks: [] as {x:number;y:number;life:number}[], lastMark: 0, best: 0 });
+  const stateRef = useRef({ x: 0, y: 0, heading: 0, vx: 0, vy: 0, score: 0, marks: [] as {x:number;y:number;life:number}[], lastMark: 0, best: 0 });
   const [playing, setPlaying] = useState(false);
   const [hud, setHud] = useState<GameState>({ speed: 0, score: 0, angle: 0, drifting: false, best: 0 });
   const [muted, setMuted] = useState(true);
@@ -46,8 +46,8 @@ export default function App() {
     };
     const up = (e: KeyboardEvent) => { if (keyMap[e.code]) { e.preventDefault(); controls.current[keyMap[e.code]] = false; } };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
-    const reset = () => { const s = stateRef.current; s.x = 0; s.y = -390; s.heading = 0; s.vx = 0; s.vy = 0; s.score = 0; s.marks = []; };
-    const ellipseDistance = (x:number,y:number) => Math.abs(Math.sqrt((x*x)/(620*620)+(y*y)/(390*390))-1);
+    const reset = () => { const s = stateRef.current; s.x = 0; s.y = 0; s.heading = 0; s.vx = 0; s.vy = 0; s.score = 0; s.marks = []; };
+    const roadDistance = (x:number,y:number) => Math.min(Math.abs(x-Math.round(x/360)*360),Math.abs(y-Math.round(y/360)*360));
     const drawCar = (x:number,y:number,heading:number) => {
       ctx.save(); ctx.translate(x,y); ctx.rotate(heading);
       ctx.fillStyle = '#090d12';
@@ -80,8 +80,8 @@ export default function App() {
         s.vx = forwardX*fwd - forwardY*side;
         s.vy = forwardY*fwd + forwardX*side;
         if (!c.gas && !c.reverse) { s.vx *= Math.pow(.985,dt*60); s.vy *= Math.pow(.985,dt*60); }
-        const dist = ellipseDistance(s.x,s.y);
-        const offroad = dist > .23;
+        const dist = roadDistance(s.x,s.y);
+        const offroad = dist > 61;
         if (offroad) { s.vx *= Math.pow(.91,dt*60); s.vy *= Math.pow(.91,dt*60); }
         s.x += s.vx*dt; s.y += s.vy*dt;
         const angle = Math.atan2(lateral, Math.max(1,Math.abs(forward))) * 180/Math.PI;
@@ -101,20 +101,56 @@ export default function App() {
       ctx.clearRect(0,0,width,height);
       ctx.fillStyle = '#142019'; ctx.fillRect(0,0,width,height);
       ctx.save(); ctx.translate(width/2-s.x,height/2-s.y);
-      // grass texture
-      ctx.fillStyle = '#1a2a20';
-      for(let i=-1800;i<1800;i+=100) for(let j=-1400;j<1400;j+=100) { ctx.fillRect(i+((j*7)%29),j,2,2); }
-      // track and shoulders
-      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='#5c625b'; ctx.lineWidth=205; ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='#252a2c'; ctx.lineWidth=174; ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='rgba(235,240,229,.5)'; ctx.lineWidth=2; ctx.setLineDash([22,22]); ctx.stroke(); ctx.setLineDash([]);
-      // curb segments
-      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='#e6e3d8'; ctx.lineWidth=7; ctx.setLineDash([18,18]); ctx.stroke(); ctx.setLineDash([]);
-      // skid marks
+      // Urban grid: dark city blocks, wide asphalt streets and concrete sidewalks.
+      ctx.fillStyle = '#202a29'; ctx.fillRect(s.x-width,s.y-height,width*2,height*2);
+      const minGX=Math.floor((s.x-width/2)/360)-1, maxGX=Math.ceil((s.x+width/2)/360)+1;
+      const minGY=Math.floor((s.y-height/2)/360)-1, maxGY=Math.ceil((s.y+height/2)/360)+1;
+      const buildingColors=['#46504e','#535b59','#3d4948','#5a605b','#414b50'];
+      for(let gx=minGX;gx<=maxGX;gx++) for(let gy=minGY;gy<=maxGY;gy++){
+        const bx=gx*360+82, by=gy*360+82, bw=196, bh=196;
+        ctx.fillStyle='#121a1b';ctx.fillRect(bx+9,by+12,bw,bh);
+        ctx.fillStyle='#89908a';ctx.fillRect(bx-5,by-5,bw+10,bh+10);
+        ctx.fillStyle=buildingColors[Math.abs(gx*7+gy*11)%buildingColors.length];ctx.fillRect(bx,by,bw,bh);
+        ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(bx+12,by+12,bw-24,8);
+        ctx.fillStyle='#293536';ctx.fillRect(bx+22,by+25,bw-44,bh-50);
+        ctx.fillStyle='#7e8d86';
+        for(let wx=bx+30;wx<bx+bw-20;wx+=32){ctx.fillRect(wx,by+32,13,5);ctx.fillRect(wx,by+bh-39,13,5);}
+        for(let wy=by+48;wy<by+bh-40;wy+=32){ctx.fillRect(bx+29,wy,5,13);ctx.fillRect(bx+bw-34,wy,5,13);}
+        ctx.fillStyle='#202a2a';ctx.fillRect(bx+72,by+65,52,52);
+        ctx.fillStyle='#9ca69b';ctx.fillRect(bx+80,by+73,36,36);
+        ctx.fillStyle='#36423e';ctx.fillRect(bx+86,by+79,24,24);
+      }
+      // Street asphalt strips and lane separators.
+      ctx.fillStyle='#777b76';
+      for(let gx=minGX;gx<=maxGX;gx++)ctx.fillRect(gx*360-75,minGY*360-360,150,(maxGY-minGY+2)*360);
+      for(let gy=minGY;gy<=maxGY;gy++)ctx.fillRect(minGX*360-360,gy*360-75,(maxGX-minGX+2)*360,150);
+      ctx.fillStyle='#292e31';
+      for(let gx=minGX;gx<=maxGX;gx++)ctx.fillRect(gx*360-66,minGY*360-360,132,(maxGY-minGY+2)*360);
+      for(let gy=minGY;gy<=maxGY;gy++)ctx.fillRect(minGX*360-360,gy*360-66,(maxGX-minGX+2)*360,132);
+      // Dashed center lines and curb edges.
+      ctx.strokeStyle='rgba(239,231,192,.65)';ctx.lineWidth=2;ctx.setLineDash([18,20]);ctx.beginPath();
+      for(let gx=minGX;gx<=maxGX;gx++){ctx.moveTo(gx*360,minGY*360-360);ctx.lineTo(gx*360,(maxGY+1)*360);}
+      for(let gy=minGY;gy<=maxGY;gy++){ctx.moveTo(minGX*360-360,gy*360);ctx.lineTo((maxGX+1)*360,gy*360);}
+      ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle='rgba(230,235,222,.55)';ctx.lineWidth=3;ctx.beginPath();
+      for(let gx=minGX;gx<=maxGX;gx++){ctx.moveTo(gx*360-69,minGY*360-360);ctx.lineTo(gx*360-69,(maxGY+1)*360);ctx.moveTo(gx*360+69,minGY*360-360);ctx.lineTo(gx*360+69,(maxGY+1)*360);}
+      for(let gy=minGY;gy<=maxGY;gy++){ctx.moveTo(minGX*360-360,gy*360-69);ctx.lineTo((maxGX+1)*360,gy*360-69);ctx.moveTo(minGX*360-360,gy*360+69);ctx.lineTo((maxGX+1)*360,gy*360+69);}
+      ctx.stroke();
+      // Crosswalk markings at each intersection.
+      ctx.fillStyle='rgba(235,239,229,.55)';
+      for(let gx=minGX;gx<=maxGX;gx++)for(let gy=minGY;gy<=maxGY;gy++){
+        for(let n=-4;n<=4;n++){ctx.fillRect(gx*360-62+n*14,gy*360-92,8,18);ctx.fillRect(gx*360-62+n*14,gy*360+74,8,18);ctx.fillRect(gx*360-92,gy*360-62+n*14,18,8);ctx.fillRect(gx*360+74,gy*360-62+n*14,18,8);}
+      }
+      // Street lamps and small planted corners.
+      for(let gx=minGX;gx<=maxGX;gx++)for(let gy=minGY;gy<=maxGY;gy++){
+        for(const ox of [-88,88])for(const oy of [-88,88]){
+          ctx.fillStyle='#263b34';ctx.beginPath();ctx.arc(gx*360+ox,gy*360+oy,10,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='#d9f4b4';ctx.beginPath();ctx.arc(gx*360+ox-2,gy*360+oy-2,3,0,Math.PI*2);ctx.fill();
+        }
+      }
+      // Skid marks left behind by the car.
       for(const m of s.marks) { ctx.globalAlpha=Math.min(.48,m.life); ctx.fillStyle='#080b0c'; ctx.beginPath(); ctx.arc(m.x,m.y,4,0,Math.PI*2); ctx.fill(); }
       ctx.globalAlpha=1;
-      // simple trackside lights and trees
-      for(let a=0;a<Math.PI*2;a+=Math.PI/12) { const x=Math.cos(a)*760, y=Math.sin(a)*500; ctx.fillStyle='#263a2a'; ctx.beginPath(); ctx.arc(x,y,24,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#a7f4df'; ctx.globalAlpha=.6; ctx.beginPath(); ctx.arc(x-5,y-7,3,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
       drawCar(s.x,s.y,s.heading);
       ctx.restore();
       // speed glow and minimal vignette
@@ -131,10 +167,10 @@ export default function App() {
   const start = () => { setPlaying(true); running.current=true; };
   return <main className="game">
     <canvas ref={canvasRef} aria-label="Top-down drift racing game" />
-    <header className="hud-top"><div className="logo"><b>D</b> DRIFT<span> / X</span></div><div className="track-name"><i/> PRACTICE CIRCUIT</div><div className="top-buttons"><button onClick={()=>setPlaying(v=>!v)}>{playing?'PAUSE':'PLAY'}</button><button onClick={()=>{window.location.reload()}}>RESET ↻</button></div></header>
+    <header className="hud-top"><div className="logo"><b>D</b> DRIFT<span> / X</span></div><div className="track-name"><i/> CITY / FREE ROAM</div><div className="top-buttons"><button onClick={()=>setPlaying(v=>!v)}>{playing?'PAUSE':'PLAY'}</button><button onClick={()=>{window.location.reload()}}>RESET ↻</button></div></header>
     <section className="score-hud"><small>DRIFT SCORE</small><strong>{hud.score.toString().padStart(6,'0')}</strong><div className="score-meta"><span>{hud.drifting?'DRIFTING':'READY'}</span><b>BEST {hud.best.toString().padStart(6,'0')}</b></div></section>
     <section className="speed-hud"><strong>{hud.speed}</strong><span>KM/H</span><div className="angle">ANGLE <b>{hud.angle}°</b></div></section>
-    {!playing && <div className="start-screen"><div className="start-card"><span className="overline">DRIFT-X / ARCADE</span><h1>JUST<br/><em>DRIFT.</em></h1><p>یه دور بزن، گاز بده و با ترمز دستی دریفت بکش.</p><button className="start-btn" onClick={start}>شروع بازی <b>↗</b></button><small>WASD / ARROWS · SPACE = DRIFT</small></div></div>}
+    {!playing && <div className="start-screen"><div className="start-card"><span className="overline">DRIFT-X / URBAN GEOMETRY</span><h1>JUST<br/><em>DRIFT.</em></h1><p>یه دور بزن، گاز بده و با ترمز دستی دریفت بکش.</p><button className="start-btn" onClick={start}>شروع بازی <b>↗</b></button><small>WASD / ARROWS · SPACE = DRIFT</small></div></div>}
     {playing && <div className="touch-ui">
       <div className="steer"><button onPointerDown={()=>setControl('left',true)} onPointerUp={()=>setControl('left',false)} onPointerCancel={()=>setControl('left',false)} onPointerLeave={()=>setControl('left',false)}>◀</button><button onPointerDown={()=>setControl('right',true)} onPointerUp={()=>setControl('right',false)} onPointerCancel={()=>setControl('right',false)} onPointerLeave={()=>setControl('right',false)}>▶</button></div>
       <div className="pedals"><button className="drift-btn" onPointerDown={()=>setControl('drift',true)} onPointerUp={()=>setControl('drift',false)} onPointerCancel={()=>setControl('drift',false)} onPointerLeave={()=>setControl('drift',false)}>DRIFT</button><button className="gas-btn" onPointerDown={()=>setControl('gas',true)} onPointerUp={()=>setControl('gas',false)} onPointerCancel={()=>setControl('gas',false)} onPointerLeave={()=>setControl('gas',false)}>GAS</button></div>
