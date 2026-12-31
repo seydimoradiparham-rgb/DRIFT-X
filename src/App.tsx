@@ -67,7 +67,8 @@ export default function App() {
         const speed = Math.hypot(s.vx,s.vy);
         const forwardX = Math.cos(s.heading), forwardY = Math.sin(s.heading);
         const steer = (c.left ? 1 : 0) - (c.right ? 1 : 0);
-        const grip = c.drift ? 1.35 : 5.8;
+        // Oversteer: handbrake + throttle loosen rear grip and add an arcade yaw response.
+        const grip = c.drift ? (c.gas ? 0.82 : 1.05) : 5.8;
         const turnPower = Math.min(speed/125, 1.5) * (c.drift ? 1.7 : 1);
         // Countersteer: steering against the direction of lateral slip catches the slide.
         const lateralSlip = s.vx * -forwardY + s.vy * forwardX;
@@ -78,6 +79,10 @@ export default function App() {
         if (countersteering) {
           const catchStrength = Math.min(Math.abs(slipAngle), 0.72) * 2.15;
           s.heading -= Math.sign(lateralSlip) * catchStrength * dt;
+        }
+        if (c.drift && c.gas && speed > 65) {
+          const rearSlide = Math.min(Math.abs(lateralSlip) / Math.max(speed, 1), 0.9);
+          s.heading += Math.sign(lateralSlip || steer || 1) * rearSlide * 0.95 * dt;
         }
         if (c.gas) { s.vx += forwardX * 470 * dt; s.vy += forwardY * 470 * dt; }
         if (c.reverse) { s.vx -= forwardX * 300 * dt; s.vy -= forwardY * 300 * dt; }
