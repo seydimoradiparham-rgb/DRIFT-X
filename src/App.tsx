@@ -243,6 +243,27 @@ export default function App() {
       // Skid marks left behind by the car.
       for(const m of s.marks) { ctx.globalAlpha=Math.min(.48,m.life); ctx.fillStyle='#080b0c'; ctx.beginPath(); ctx.arc(m.x,m.y,4,0,Math.PI*2); ctx.fill(); }
       ctx.globalAlpha=1;
+      // Motion blur: faint trailing car silhouettes and directional speed streaks.
+      const motionSpeed=Math.hypot(s.vx,s.vy);
+      if(motionSpeed>115){
+        const blurStrength=Math.min(0.19,(motionSpeed-115)/850);
+        for(let ghost=3;ghost>=1;ghost--){
+          ctx.globalAlpha=blurStrength*(1-ghost*.19);
+          drawCar(s.x-s.vx*ghost*.012,s.y-s.vy*ghost*.012,s.heading);
+        }
+        ctx.globalAlpha=1;
+        const streakCount=Math.min(30,Math.floor(motionSpeed/9));
+        const dirX=-s.vx/Math.max(1,motionSpeed), dirY=-s.vy/Math.max(1,motionSpeed);
+        ctx.save();
+        ctx.strokeStyle='rgba(190,220,226,.13)';ctx.lineWidth=1;
+        for(let streak=0;streak<streakCount;streak++){
+          const seed=Math.abs(Math.sin(streak*91.73+Math.floor(s.x*.03)+Math.floor(s.y*.02))*10000);
+          const px=s.x-width/2+(seed%(width||1)), py=s.y-height/2+((seed*1.71)%(height||1));
+          const len=8+(seed%24);
+          ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+dirX*len,py+dirY*len);ctx.stroke();
+        }
+        ctx.restore();
+      }
       drawCar(s.x,s.y,s.heading);
       ctx.restore();
       // speed glow and minimal vignette
