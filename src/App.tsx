@@ -1,225 +1,144 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DriftGame as DriftGameInstance } from './game/DriftGame';
 
-function formatLapTime(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '--:--.---';
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const whole = Math.floor(seconds % 60).toString().padStart(2, '0');
-  const millis = Math.floor((seconds % 1) * 1000).toString().padStart(3, '0');
-  return `${minutes}:${whole}.${millis}`;
-}
+type Controls = { gas: boolean; reverse: boolean; left: boolean; right: boolean; drift: boolean; nitro: boolean };
+type GameState = { speed: number; score: number; angle: number; drifting: boolean; best: number };
+
+const emptyControls = (): Controls => ({ gas: false, reverse: false, left: false, right: false, drift: false, nitro: false });
 
 export default function App() {
-  const mountRef = useRef<HTMLDivElement>(null);
-  const gameRef = useRef<DriftGameInstance | null>(null);
-  const [speed, setSpeed] = useState(0);
-  const [score, setScore] = useState(0);
-  const [combo, setCombo] = useState(1);
-  const [started, setStarted] = useState(false);
-  const startedRef = useRef(false);
-  const [sessionEntered, setSessionEntered] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const mutedRef = useRef(false);
-  const [offroad, setOffroad] = useState(false);
-  const [boost, setBoost] = useState(100);
-  const [driftAngle, setDriftAngle] = useState(0);
-  const [drifting, setDrifting] = useState(false);
-  const [lap, setLap] = useState(0);
-  const [lapTime, setLapTime] = useState(0);
-  const [lastLapTime, setLastLapTime] = useState(0);
-  const [raceTime, setRaceTime] = useState(0);
-  const [gameError, setGameError] = useState("");
-  const [quality, setQuality] = useState<"performance" | "quality">(() => {
-    try { return window.localStorage.getItem("drift-x-quality") === "quality" ? "quality" : "performance"; }
-    catch { return "performance"; }
-  });
-  const qualityRef = useRef(quality);
-  const [bestLap, setBestLap] = useState(() => {
-    try { const value = Number(window.localStorage.getItem("drift-x-best-lap") || 0); return Number.isFinite(value) && value > 0 ? value : 0; }
-    catch { return 0; }
-  });
-  const [bestScore, setBestScore] = useState(() => {
-    try { const value = Number(window.localStorage.getItem("drift-x-best") || 0); return Number.isFinite(value) && value >= 0 ? value : 0; }
-    catch { return 0; }
-  });
-  const hold = (key: string, down: boolean) => gameRef.current?.setControl(key, down);
-  const formatClock = (seconds: number) => {
-    const safe = Math.max(0, Math.floor(seconds));
-    return `${Math.floor(safe / 60).toString().padStart(2, "0")}:${(safe % 60).toString().padStart(2, "0")}`;
-  };
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controls = useRef<Controls>(emptyControls());
+  const running = useRef(false);
+  const stateRef = useRef({ x: 0, y: -390, heading: Math.PI / 2, vx: 0, vy: 0, score: 0, marks: [] as {x:number;y:number;life:number}[], lastMark: 0, best: 0 });
+  const [playing, setPlaying] = useState(false);
+  const [hud, setHud] = useState<GameState>({ speed: 0, score: 0, angle: 0, drifting: false, best: 0 });
+  const [muted, setMuted] = useState(true);
+  const mutedRef = useRef(true);
 
   useEffect(() => {
-    const roundedScore = Math.floor(score);
-    if (roundedScore <= Math.floor(bestScore)) return;
-    setBestScore(roundedScore);
-    try { window.localStorage.setItem('drift-x-best', String(roundedScore)); }
-    catch { /* Best score remains available for this session. */ }
-  }, [score, bestScore]);
-
-  useEffect(() => {
-    qualityRef.current = quality;
-    gameRef.current?.setQuality(quality);
-    try { window.localStorage.setItem("drift-x-quality", quality); } catch { /* Quality preference remains for this session. */ }
-  }, [quality]);
-
-  useEffect(() => {
-    if (bestLap <= 0) return;
-    try { window.localStorage.setItem('drift-x-best-lap', String(bestLap)); }
-    catch { /* Best lap remains available for this session. */ }
-  }, [bestLap]);
-
-  useEffect(() => {
-    const handleSessionKeys = (event: KeyboardEvent) => {
-      if (!sessionEntered || event.repeat || (event.code !== "Escape" && event.code !== "KeyP")) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      event.preventDefault();
-      const next = !started;
-      startedRef.current = next;
-      setStarted(next);
-      gameRef.current?.setPaused(!next);
+    try { stateRef.current.best = Number(localStorage.getItem('drift-x-best') || 0); } catch {}
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    let raf = 0;
+    let last = performance.now();
+    let hudTick = 0;
+    let width = 0, height = 0, dpr = 1;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+      width = window.innerWidth; height = window.innerHeight;
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    window.addEventListener("keydown", handleSessionKeys);
-    return () => window.removeEventListener("keydown", handleSessionKeys);
-  }, [sessionEntered, started]);
+    resize();
+    window.addEventListener('resize', resize);
 
-  useEffect(() => {
-    const pauseOnBlur = () => {
-      if (!started) return;
-      startedRef.current = false;
-      setStarted(false);
-      gameRef.current?.setPaused(true);
+    const keyMap: Record<string, keyof Controls> = {
+      ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'reverse', KeyS: 'reverse',
+      ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+      Space: 'drift', ShiftLeft: 'nitro', ShiftRight: 'nitro'
     };
-    window.addEventListener("blur", pauseOnBlur);
-    return () => window.removeEventListener("blur", pauseOnBlur);
-  }, [started]);
-
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.hidden && started) {
-        startedRef.current = false;
-        setStarted(false);
-        gameRef.current?.setPaused(true);
-      }
+    const down = (e: KeyboardEvent) => {
+      if (keyMap[e.code]) { e.preventDefault(); controls.current[keyMap[e.code]] = true; }
+      if (e.code === 'KeyR') reset();
+      if (e.code === 'Escape' || e.code === 'KeyP') setPlaying(v => { running.current = !v; return !v; });
     };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [started]);
-
-  useEffect(() => {
-    if (!mountRef.current) return;
-    let disposed = false;
-    let game: DriftGameInstance | null = null;
-
-    const showError = (error: unknown) => {
-      if (!disposed) setGameError(error instanceof Error ? error.message : "WebGL could not be initialized.");
+    const up = (e: KeyboardEvent) => { if (keyMap[e.code]) { e.preventDefault(); controls.current[keyMap[e.code]] = false; } };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up);
+    const reset = () => { const s = stateRef.current; s.x = 0; s.y = -390; s.heading = Math.PI/2; s.vx = 0; s.vy = 0; s.score = 0; s.marks = []; };
+    const ellipseDistance = (x:number,y:number) => Math.abs(Math.sqrt((x*x)/(620*620)+(y*y)/(390*390))-1);
+    const drawCar = (x:number,y:number,heading:number) => {
+      ctx.save(); ctx.translate(x,y); ctx.rotate(heading);
+      ctx.fillStyle = '#090d12';
+      for (const wx of [-13,13]) for (const wy of [-20,20]) { ctx.fillRect(wx-4,wy-5,8,11); }
+      ctx.fillStyle = '#e9edf2'; ctx.beginPath(); ctx.moveTo(0,-29); ctx.lineTo(15,-18); ctx.lineTo(17,19); ctx.lineTo(10,27); ctx.lineTo(-10,27); ctx.lineTo(-17,19); ctx.lineTo(-15,-18); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#20d5df'; ctx.beginPath(); ctx.moveTo(-11,-13); ctx.lineTo(11,-13); ctx.lineTo(10,5); ctx.lineTo(-10,5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#111923'; ctx.fillRect(-10,9,20,10);
+      ctx.fillStyle = '#f9fbff'; ctx.fillRect(-12,-25,6,3); ctx.fillRect(6,-25,6,3);
+      ctx.fillStyle = '#ff4f7c'; ctx.fillRect(-12,23,5,3); ctx.fillRect(7,23,5,3);
+      ctx.restore();
     };
 
-    void import('./game/DriftGame').then(({ DriftGame }) => {
-      if (disposed || !mountRef.current) return;
-      try {
-        const instance = new DriftGame(mountRef.current, (state) => {
-          setSpeed(state.speed);
-          setScore(state.score);
-          setCombo(state.combo);
-          setOffroad(state.offroad);
-          setBoost(state.boost);
-          setDriftAngle(state.driftAngle);
-          setDrifting(state.drifting);
-          setLap(state.lap);
-          setLapTime(state.lapTime);
-          setLastLapTime(state.lastLapTime);
-          setRaceTime(state.raceTime);
-          setBestLap((current) => state.bestLap > 0 && (current <= 0 || state.bestLap < current) ? state.bestLap : current);
-        });
-        if (disposed) {
-          instance.destroy();
-          return;
+    const frame = (now:number) => {
+      const dt = Math.min((now-last)/1000, .035); last = now;
+      const s = stateRef.current, c = controls.current;
+      if (running.current) {
+        const speed = Math.hypot(s.vx,s.vy);
+        const forwardX = Math.cos(s.heading), forwardY = Math.sin(s.heading);
+        const steer = (c.left ? 1 : 0) - (c.right ? 1 : 0);
+        const grip = c.drift ? 1.35 : 5.8;
+        const turnPower = Math.min(speed/125, 1.5) * (c.drift ? 1.7 : 1);
+        s.heading += steer * turnPower * dt * (speed > 8 ? 1 : .25);
+        if (c.gas) { s.vx += forwardX * 470 * dt; s.vy += forwardY * 470 * dt; }
+        if (c.reverse) { s.vx -= forwardX * 300 * dt; s.vy -= forwardY * 300 * dt; }
+        if (c.nitro && c.gas) { s.vx += forwardX * 250 * dt; s.vy += forwardY * 250 * dt; }
+        const lateral = s.vx * -forwardY + s.vy * forwardX;
+        const forward = s.vx * forwardX + s.vy * forwardY;
+        const side = lateral * Math.max(0, 1 - grip * dt);
+        const fwd = forward * Math.max(0, 1 - .5 * dt);
+        s.vx = forwardX*fwd - forwardY*side;
+        s.vy = forwardY*fwd + forwardX*side;
+        if (!c.gas && !c.reverse) { s.vx *= Math.pow(.985,dt*60); s.vy *= Math.pow(.985,dt*60); }
+        const dist = ellipseDistance(s.x,s.y);
+        const offroad = dist > .23;
+        if (offroad) { s.vx *= Math.pow(.91,dt*60); s.vy *= Math.pow(.91,dt*60); }
+        s.x += s.vx*dt; s.y += s.vy*dt;
+        const angle = Math.atan2(lateral, Math.max(1,Math.abs(forward))) * 180/Math.PI;
+        const drifting = c.drift && speed > 85 && Math.abs(angle) > 8 && !offroad;
+        if (drifting) {
+          s.score += Math.abs(angle) * speed * dt * .055;
+          s.lastMark += dt;
+          if (s.lastMark > .035) { s.marks.push({x:s.x,y:s.y,life:1}); s.lastMark=0; }
+          if (s.score > s.best) { s.best = Math.floor(s.score); try { localStorage.setItem('drift-x-best',String(s.best)); } catch {} }
         }
-        game = instance;
-        gameRef.current = instance;
-        instance.setPaused(!startedRef.current);
-        instance.setQuality(qualityRef.current);
-        instance.setMuted(mutedRef.current);
-        setGameError("");
-      } catch (error) {
-        showError(error);
+        s.marks.forEach(m => m.life -= dt*.008);
+        s.marks = s.marks.filter(m => m.life > 0).slice(-600);
+        hudTick += dt;
+        if (hudTick > .08) { setHud({speed:Math.round(Math.hypot(s.vx,s.vy)*.34),score:Math.floor(s.score),angle:Math.round(angle),drifting,best:s.best}); hudTick=0; }
       }
-    }).catch(showError);
 
-    return () => {
-      disposed = true;
-      if (gameRef.current === game) gameRef.current = null;
-      game?.destroy();
+      ctx.clearRect(0,0,width,height);
+      ctx.fillStyle = '#142019'; ctx.fillRect(0,0,width,height);
+      ctx.save(); ctx.translate(width/2-s.x,height/2-s.y);
+      // grass texture
+      ctx.fillStyle = '#1a2a20';
+      for(let i=-1800;i<1800;i+=100) for(let j=-1400;j<1400;j+=100) { ctx.fillRect(i+((j*7)%29),j,2,2); }
+      // track and shoulders
+      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='#5c625b'; ctx.lineWidth=205; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='#252a2c'; ctx.lineWidth=174; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='rgba(235,240,229,.5)'; ctx.lineWidth=2; ctx.setLineDash([22,22]); ctx.stroke(); ctx.setLineDash([]);
+      // curb segments
+      ctx.beginPath(); ctx.ellipse(0,0,620,390,0,0,Math.PI*2); ctx.strokeStyle='#e6e3d8'; ctx.lineWidth=7; ctx.setLineDash([18,18]); ctx.stroke(); ctx.setLineDash([]);
+      // skid marks
+      for(const m of s.marks) { ctx.globalAlpha=Math.min(.48,m.life); ctx.fillStyle='#080b0c'; ctx.beginPath(); ctx.arc(m.x,m.y,4,0,Math.PI*2); ctx.fill(); }
+      ctx.globalAlpha=1;
+      // simple trackside lights and trees
+      for(let a=0;a<Math.PI*2;a+=Math.PI/12) { const x=Math.cos(a)*760, y=Math.sin(a)*500; ctx.fillStyle='#263a2a'; ctx.beginPath(); ctx.arc(x,y,24,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#a7f4df'; ctx.globalAlpha=.6; ctx.beginPath(); ctx.arc(x-5,y-7,3,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+      drawCar(s.x,s.y,s.heading);
+      ctx.restore();
+      // speed glow and minimal vignette
+      const grd=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.25,width/2,height/2,Math.max(width,height)*.75);
+      grd.addColorStop(0,'rgba(0,0,0,0)'); grd.addColorStop(1,'rgba(0,0,0,.45)'); ctx.fillStyle=grd; ctx.fillRect(0,0,width,height);
+      raf=requestAnimationFrame(frame);
     };
+    raf=requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize',resize); window.removeEventListener('keydown',down); window.removeEventListener('keyup',up); };
   }, []);
 
-  return (
-    <main className={`game-shell${started ? " is-playing" : ""}`}>
-      <div className="scene" ref={mountRef} />
-      <div className="vignette" />
-      {gameError && <div className="game-error" role="alert"><b>3D SESSION UNAVAILABLE</b><span>This browser could not start the WebGL renderer. Try updating the browser and enabling hardware acceleration.</span><small>{gameError}</small></div>}
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="DRIFT X home">
-          <span className="brand-mark">D</span>
-          <span>DRIFT<span className="brand-accent">X</span></span>
-        </a>
-        <div className="top-center"><span className="live-dot" /> NIGHT SESSION <i> / </i> TOKYO DOCKS</div>
-        <div className="top-actions"><button className="pause-button quality-button" onClick={() => setQuality((current) => current === "performance" ? "quality" : "performance")} aria-label="Toggle graphics quality" aria-pressed={quality === "quality"} title="Switch graphics quality">{quality === "performance" ? "PERF" : "QUALITY"} <span>◈</span></button><button className="pause-button" onClick={() => gameRef.current?.reset()}>RESET <span>↻</span></button><button className="pause-button" onClick={() => { const next = !started; startedRef.current = next; setStarted(next); gameRef.current?.setPaused(!next); }}>{started ? 'PAUSE' : 'RESUME'} <span>Ⅱ</span></button><button className="pause-button sound-button" aria-label={muted ? 'Unmute engine' : 'Mute engine'} onClick={() => { const next = !muted; mutedRef.current = next; setMuted(next); gameRef.current?.setMuted(next); }}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button></div>
-      </header>
-
-      <section className="hero-copy">
-        <div className="eyebrow"><span /> UNDER THE CITY LIGHTS</div>
-        <h1>OWN THE<br /><em>SLIDE.</em></h1>
-        <p>Find the angle. Hold the line.<br />Make every corner count.</p>
-        <div className="hero-rule"><span>01</span><div /><span>TIME ATTACK</span></div>
-      </section>
-
-      <section className="score-panel">
-        <div className="panel-label">DRIFT SCORE <span>✳</span></div>
-        {drifting && <div className="drift-status" role="status"><i /> DRIFT ACTIVE</div>}
-        <div className="score-value">{Math.floor(score).toString().padStart(6, '0')}</div>
-        <div className="combo-row"><span className="combo-pill">{combo.toFixed(1)}x</span><span>ANGLE MULTIPLIER</span></div>
-        <div className="angle-readout"><span>{drifting ? 'DRIFT ANGLE' : 'ANGLE'}</span><b>{Math.round(driftAngle)}°</b></div>
-        <div className="score-line"><span style={{ width: `${Math.min(100, (score % 5000) / 50)}%` }} /></div>
-        <div className="best-score">PERSONAL BEST <b>{Math.floor(bestScore).toString().padStart(6, '0')}</b></div>
-        <div className="lap-timing"><div><span>SESSION</span><b>{formatClock(raceTime)}</b></div><div><span>LAP</span><b>{lap.toString().padStart(2, '0')}</b></div><div><span>CURRENT</span><b>{formatLapTime(lapTime)}</b></div><div><span>LAST</span><b>{formatLapTime(lastLapTime)}</b></div><div><span>BEST LAP</span><b>{formatLapTime(bestLap)}</b></div></div>
-      </section>
-
-      <section className="speed-panel">
-        <div className="speed-number">{Math.round(speed).toString().padStart(3, '0')}<small> KM/H</small></div>
-        <div className="gear-readout">GEAR <b>{speed < 2 ? 'N' : Math.min(6, Math.max(1, Math.ceil(speed / 32)))}</b></div>
-        <div className="boost-readout"><span>NITRO</span><div><i style={{ width: `${boost}%` }} /></div><b>{Math.round(boost)}%</b></div>
-        <div className={`speed-caption${offroad ? " is-offroad" : ""}`}>{offroad ? "OFF TRACK — LOW GRIP" : drifting ? "SLIDE CONTROL / RWD" : "NISSAN-INSPIRED / RWD CLASS"}</div>
-      </section>
-
-      <div className="bottom-left">
-        <div className="track-tag"><span className="track-icon">⌁</span><div><b>DOCKSIDE LOOP</b><small>SECTOR 01 — NIGHT</small></div></div>
-      </div>
-      <div className="bottom-right">
-        <div className="key-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>DRIVE</span></div>
-        <div className="key-hint"><kbd>SPACE</kbd><span>HANDBRAKE</span></div>
-        <div className="key-hint"><kbd>SHIFT</kbd><span>NITRO</span></div>
-        <div className="key-hint"><kbd>R</kbd><span>RESET</span></div>
-      </div>
-
-      {!started && <div className="start-overlay">
-        <button className="start-button" onClick={() => { setSessionEntered(true); startedRef.current = true; setStarted(true); gameRef.current?.setPaused(false); }}><span>{sessionEntered ? 'RESUME SESSION' : 'ENTER THE SESSION'}</span><b>↗</b></button>
-        <small>WASD / ARROWS TO DRIVE · SPACE TO INITIATE · P / ESC TO PAUSE</small>
-      </div>}
-      {started && <div className="mobile-controls" aria-label="Touch driving controls">
-        <div className="touch-steer">
-          <button aria-label="Steer left" onPointerDown={() => hold('keya', true)} onPointerUp={() => hold('keya', false)} onPointerCancel={() => hold('keya', false)} onPointerLeave={() => hold('keya', false)}>‹</button>
-          <button aria-label="Steer right" onPointerDown={() => hold('keyd', true)} onPointerUp={() => hold('keyd', false)} onPointerCancel={() => hold('keyd', false)} onPointerLeave={() => hold('keyd', false)}>›</button>
-        </div>
-        <div className="touch-pedals">
-          <button className="touch-brake" onPointerDown={() => hold('space', true)} onPointerUp={() => hold('space', false)} onPointerCancel={() => hold('space', false)} onPointerLeave={() => hold('space', false)}>DRIFT</button>
-          <button className="touch-gas" onPointerDown={() => hold('keyw', true)} onPointerUp={() => hold('keyw', false)} onPointerCancel={() => hold('keyw', false)} onPointerLeave={() => hold('keyw', false)}>GAS</button>
-          <button className="touch-nitro" onPointerDown={() => hold('shiftleft', true)} onPointerUp={() => hold('shiftleft', false)} onPointerCancel={() => hold('shiftleft', false)} onPointerLeave={() => hold('shiftleft', false)}>NOS</button>
-          <button className="touch-reverse" onPointerDown={() => hold('keys', true)} onPointerUp={() => hold('keys', false)} onPointerCancel={() => hold('keys', false)} onPointerLeave={() => hold('keys', false)}>REV</button>
-        </div>
-      </div>}
-      <div className="corner-label">DRIFT-X <span>BUILD 0.4 // TIME ATTACK</span></div>
-    </main>
-  );
+  useEffect(() => { running.current = playing; }, [playing]);
+  const setControl = (key:keyof Controls,value:boolean) => { controls.current[key]=value; };
+  const start = () => { setPlaying(true); running.current=true; };
+  return <main className="game">
+    <canvas ref={canvasRef} aria-label="Top-down drift racing game" />
+    <header className="hud-top"><div className="logo"><b>D</b> DRIFT<span> / X</span></div><div className="track-name"><i/> PRACTICE CIRCUIT</div><div className="top-buttons"><button onClick={()=>setPlaying(v=>!v)}>{playing?'PAUSE':'PLAY'}</button><button onClick={()=>{window.location.reload()}}>RESET ↻</button></div></header>
+    <section className="score-hud"><small>DRIFT SCORE</small><strong>{hud.score.toString().padStart(6,'0')}</strong><div className="score-meta"><span>{hud.drifting?'DRIFTING':'READY'}</span><b>BEST {hud.best.toString().padStart(6,'0')}</b></div></section>
+    <section className="speed-hud"><strong>{hud.speed}</strong><span>KM/H</span><div className="angle">ANGLE <b>{hud.angle}°</b></div></section>
+    {!playing && <div className="start-screen"><div className="start-card"><span className="overline">DRIFT-X / ARCADE</span><h1>JUST<br/><em>DRIFT.</em></h1><p>یه دور بزن، گاز بده و با ترمز دستی دریفت بکش.</p><button className="start-btn" onClick={start}>شروع بازی <b>↗</b></button><small>WASD / ARROWS · SPACE = DRIFT</small></div></div>}
+    {playing && <div className="touch-ui">
+      <div className="steer"><button onPointerDown={()=>setControl('left',true)} onPointerUp={()=>setControl('left',false)} onPointerCancel={()=>setControl('left',false)} onPointerLeave={()=>setControl('left',false)}>◀</button><button onPointerDown={()=>setControl('right',true)} onPointerUp={()=>setControl('right',false)} onPointerCancel={()=>setControl('right',false)} onPointerLeave={()=>setControl('right',false)}>▶</button></div>
+      <div className="pedals"><button className="drift-btn" onPointerDown={()=>setControl('drift',true)} onPointerUp={()=>setControl('drift',false)} onPointerCancel={()=>setControl('drift',false)} onPointerLeave={()=>setControl('drift',false)}>DRIFT</button><button className="gas-btn" onPointerDown={()=>setControl('gas',true)} onPointerUp={()=>setControl('gas',false)} onPointerCancel={()=>setControl('gas',false)} onPointerLeave={()=>setControl('gas',false)}>GAS</button></div>
+    </div>}
+    <footer><span>W / ↑ GAS</span><span>A D / ← → STEER</span><span>SPACE HANDBRAKE</span><span>R RESET</span></footer>
+  </main>;
 }
