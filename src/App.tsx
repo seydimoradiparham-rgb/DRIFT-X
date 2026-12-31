@@ -24,6 +24,10 @@ export default function App() {
     let last = performance.now();
     let hudTick = 0;
     let width = 0, height = 0, dpr = 1;
+    const rainDrops = Array.from({length:110},()=>({
+      x:Math.random()*Math.max(1,width), y:Math.random()*Math.max(1,height),
+      length:8+Math.random()*13, speed:330+Math.random()*250, drift:(Math.random()-.5)*70
+    }));
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.6);
       width = window.innerWidth; height = window.innerHeight;
@@ -244,6 +248,31 @@ export default function App() {
       // speed glow and minimal vignette
       const grd=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.25,width/2,height/2,Math.max(width,height)*.75);
       grd.addColorStop(0,'rgba(0,0,0,0)'); grd.addColorStop(1,'rgba(0,0,0,.45)'); ctx.fillStyle=grd; ctx.fillRect(0,0,width,height);
+      // Rain scattering: angled rain streaks, with extra spray kicked outward by car speed.
+      const carSpeed = Math.hypot(s.vx,s.vy);
+      const windX = Math.max(-150,Math.min(150,-s.vx*.22));
+      ctx.lineWidth=1;
+      for(const drop of rainDrops){
+        drop.x += (windX+drop.drift)*dt;
+        drop.y += drop.speed*dt;
+        if(drop.y>height+24 || drop.x<-24 || drop.x>width+24){
+          drop.x=Math.random()*width; drop.y=-20-Math.random()*height*.25;
+        }
+        ctx.strokeStyle='rgba(190,218,226,.23)';
+        ctx.beginPath();ctx.moveTo(drop.x,drop.y);ctx.lineTo(drop.x+windX*.035,drop.y+drop.length);ctx.stroke();
+      }
+      if(carSpeed>95){
+        const spray=Math.min(18,Math.floor(carSpeed/24));
+        ctx.save();ctx.translate(width/2,height/2);
+        for(let n=0;n<spray;n++){
+          const side=n%2===0?-1:1;
+          const back=18+((n*17)%30), spread=side*(15+((n*11)%24));
+          ctx.fillStyle='rgba(190,225,235,.25)';
+          ctx.beginPath();ctx.ellipse(-Math.cos(s.heading)*back+Math.sin(s.heading)*spread,
+            -Math.sin(s.heading)*back-Math.cos(s.heading)*spread,1.3,3.8,s.heading,0,Math.PI*2);ctx.fill();
+        }
+        ctx.restore();
+      }
       raf=requestAnimationFrame(frame);
     };
     raf=requestAnimationFrame(frame);
