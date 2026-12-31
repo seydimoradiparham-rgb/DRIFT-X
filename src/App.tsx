@@ -140,6 +140,40 @@ export default function App() {
           ctx.fillRect(px,py,seed>.8?2:1,1);
         }
       }
+      // Wet-road reflections: soft cool highlights and broken puddle streaks.
+      // Kept subtle so lane markings and the car remain easy to read.
+      for(let gx=minGX;gx<=maxGX;gx++){
+        const x=gx*360;
+        const sheen=ctx.createLinearGradient(x-58,0,x+58,0);
+        sheen.addColorStop(0,'rgba(120,190,205,0)');
+        sheen.addColorStop(.42,'rgba(145,205,218,.055)');
+        sheen.addColorStop(.53,'rgba(220,238,238,.10)');
+        sheen.addColorStop(.62,'rgba(120,190,205,.035)');
+        sheen.addColorStop(1,'rgba(120,190,205,0)');
+        ctx.fillStyle=sheen;ctx.fillRect(x-58,minGY*360-360,116,(maxGY-minGY+2)*360);
+        for(let gy=minGY;gy<=maxGY;gy++){
+          const seed=Math.abs(Math.sin(gx*91.7+gy*37.2)*10000);
+          const py=gy*360+((seed*13)%245)-122;
+          ctx.fillStyle='rgba(190,225,230,.075)';
+          ctx.beginPath();ctx.ellipse(x+((seed*7)%46)-23,py,8+(seed%17),2+(seed%2),seed,0,Math.PI*2);ctx.fill();
+        }
+      }
+      for(let gy=minGY;gy<=maxGY;gy++){
+        const y=gy*360;
+        const sheen=ctx.createLinearGradient(0,y-58,0,y+58);
+        sheen.addColorStop(0,'rgba(120,190,205,0)');
+        sheen.addColorStop(.42,'rgba(145,205,218,.055)');
+        sheen.addColorStop(.53,'rgba(220,238,238,.10)');
+        sheen.addColorStop(.62,'rgba(120,190,205,.035)');
+        sheen.addColorStop(1,'rgba(120,190,205,0)');
+        ctx.fillStyle=sheen;ctx.fillRect(minGX*360-360,y-58,(maxGX-minGX+2)*360,116);
+        for(let gx=minGX;gx<=maxGX;gx++){
+          const seed=Math.abs(Math.sin(gx*43.1+gy*81.3)*10000);
+          const px=gx*360+((seed*19)%245)-122;
+          ctx.fillStyle='rgba(190,225,230,.075)';
+          ctx.beginPath();ctx.ellipse(px,y+((seed*11)%46)-23,2+(seed%2),8+(seed%17),seed,0,Math.PI*2);ctx.fill();
+        }
+      }
       // Dashed center lines and curb edges.
       ctx.strokeStyle='rgba(239,231,192,.65)';ctx.lineWidth=2;ctx.setLineDash([18,20]);ctx.beginPath();
       for(let gx=minGX;gx<=maxGX;gx++){ctx.moveTo(gx*360,minGY*360-360);ctx.lineTo(gx*360,(maxGY+1)*360);}
