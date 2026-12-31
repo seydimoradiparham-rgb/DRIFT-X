@@ -67,8 +67,15 @@ export default function App() {
         const speed = Math.hypot(s.vx,s.vy);
         const forwardX = Math.cos(s.heading), forwardY = Math.sin(s.heading);
         const steer = (c.left ? 1 : 0) - (c.right ? 1 : 0);
+        // Weight transfer: acceleration loads the rear, braking unloads it,
+        // and cornering shifts load toward the outside tires.
+        const longitudinalTransfer = c.gas ? 0.16 : c.reverse ? -0.13 : c.drift ? -0.08 : 0;
+        const lateralTransfer = steer * Math.min(speed / 180, 1) * 0.09;
+        const rearLoad = Math.max(0.72, Math.min(1.22, 1 + longitudinalTransfer));
+        const outsideLoad = 1 + Math.abs(lateralTransfer) * 0.35;
         // Oversteer: handbrake + throttle loosen rear grip and add an arcade yaw response.
-        const grip = c.drift ? (c.gas ? 0.82 : 1.05) : 5.8;
+        const baseGrip = c.drift ? (c.gas ? 0.82 : 1.05) : 5.8;
+        const grip = baseGrip * rearLoad * outsideLoad;
         const turnPower = Math.min(speed/125, 1.5) * (c.drift ? 1.7 : 1);
         // Countersteer: steering against the direction of lateral slip catches the slide.
         const lateralSlip = s.vx * -forwardY + s.vy * forwardX;
@@ -89,7 +96,8 @@ export default function App() {
         if (c.nitro && c.gas) { s.vx += forwardX * 250 * dt; s.vy += forwardY * 250 * dt; }
         const lateral = s.vx * -forwardY + s.vy * forwardX;
         const forward = s.vx * forwardX + s.vy * forwardY;
-        const side = lateral * Math.max(0, 1 - grip * dt);
+        const sideGrip = grip * (1 + Math.abs(lateralTransfer) * 0.55);
+        const side = lateral * Math.max(0, 1 - sideGrip * dt);
         const fwd = forward * Math.max(0, 1 - .5 * dt);
         s.vx = forwardX*fwd - forwardY*side;
         s.vy = forwardY*fwd + forwardX*side;
