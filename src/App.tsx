@@ -195,6 +195,25 @@ export default function App() {
           ctx.fillStyle='#d9f4b4';ctx.beginPath();ctx.arc(gx*360+ox-2,gy*360+oy-2,3,0,Math.PI*2);ctx.fill();
         }
       }
+      // Emissive city lighting: soft pools of light around street lamps.
+      // Screen-space blur is avoided; radial gradients keep the glow smooth and inexpensive.
+      for(let gx=minGX;gx<=maxGX;gx++)for(let gy=minGY;gy<=maxGY;gy++){
+        for(const ox of [-88,88])for(const oy of [-88,88]){
+          const lx=gx*360+ox-2, ly=gy*360+oy-2;
+          const glow=ctx.createRadialGradient(lx,ly,1,lx,ly,38);
+          glow.addColorStop(0,'rgba(217,255,177,.24)');
+          glow.addColorStop(.22,'rgba(176,244,154,.12)');
+          glow.addColorStop(1,'rgba(176,244,154,0)');
+          ctx.fillStyle=glow;ctx.fillRect(lx-38,ly-38,76,76);
+        }
+      }
+      // A restrained cyan spill from illuminated storefront windows.
+      ctx.fillStyle='rgba(92,220,224,.055)';
+      for(let gx=minGX;gx<=maxGX;gx++)for(let gy=minGY;gy<=maxGY;gy++){
+        const bx=gx*360+82, by=gy*360+82;
+        ctx.fillRect(bx+24,by+31,164,3);
+        ctx.fillRect(bx+24,by+162,164,3);
+      }
       // Skid marks left behind by the car.
       for(const m of s.marks) { ctx.globalAlpha=Math.min(.48,m.life); ctx.fillStyle='#080b0c'; ctx.beginPath(); ctx.arc(m.x,m.y,4,0,Math.PI*2); ctx.fill(); }
       ctx.globalAlpha=1;
