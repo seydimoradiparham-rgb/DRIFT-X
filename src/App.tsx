@@ -56,7 +56,26 @@ export default function App() {
       ctx.save(); ctx.translate(x,y); ctx.rotate(heading);
       ctx.fillStyle = '#090d12';
       for (const wx of [-13,13]) for (const wy of [-20,20]) { ctx.fillRect(wx-4,wy-5,8,11); }
-      ctx.fillStyle = '#e9edf2'; ctx.beginPath(); ctx.moveTo(0,-29); ctx.lineTo(15,-18); ctx.lineTo(17,19); ctx.lineTo(10,27); ctx.lineTo(-10,27); ctx.lineTo(-17,19); ctx.lineTo(-15,-18); ctx.closePath(); ctx.fill();
+      // Glossy clear-coat body with a soft metallic base gradient.
+      ctx.beginPath(); ctx.moveTo(0,-29); ctx.lineTo(15,-18); ctx.lineTo(17,19); ctx.lineTo(10,27); ctx.lineTo(-10,27); ctx.lineTo(-17,19); ctx.lineTo(-15,-18); ctx.closePath();
+      const paint=ctx.createLinearGradient(-17,-8,17,10);
+      paint.addColorStop(0,'#89969e'); paint.addColorStop(.22,'#f8fbff');
+      paint.addColorStop(.48,'#aab8c2'); paint.addColorStop(.72,'#e8f4f8'); paint.addColorStop(1,'#687781');
+      ctx.fillStyle=paint;ctx.fill();
+      // Clear-coat reflections: broad translucent sheen and sharp specular streak.
+      ctx.save();ctx.clip();
+      const coat=ctx.createLinearGradient(-15,-22,13,20);
+      coat.addColorStop(0,'rgba(255,255,255,.52)');
+      coat.addColorStop(.28,'rgba(255,255,255,.12)');
+      coat.addColorStop(.55,'rgba(255,255,255,0)');
+      coat.addColorStop(.82,'rgba(80,220,235,.16)');
+      coat.addColorStop(1,'rgba(255,255,255,.24)');
+      ctx.fillStyle=coat;ctx.fillRect(-18,-30,36,60);
+      ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-10,-20);ctx.quadraticCurveTo(-3,-8,-8,8);ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(11,-14);ctx.quadraticCurveTo(14,2,7,18);ctx.stroke();
+      ctx.restore();
       ctx.fillStyle = '#20d5df'; ctx.beginPath(); ctx.moveTo(-11,-13); ctx.lineTo(11,-13); ctx.lineTo(10,5); ctx.lineTo(-10,5); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#111923'; ctx.fillRect(-10,9,20,10);
       ctx.fillStyle = '#f9fbff'; ctx.fillRect(-12,-25,6,3); ctx.fillRect(6,-25,6,3);
