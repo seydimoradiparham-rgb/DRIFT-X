@@ -9,7 +9,7 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useRef<Controls>(emptyControls());
   const running = useRef(false);
-  const stateRef = useRef({ x: 0, y: -390, heading: Math.PI / 2, vx: 0, vy: 0, score: 0, marks: [] as {x:number;y:number;life:number}[], lastMark: 0, best: 0 });
+  const stateRef = useRef({ x: 0, y: -390, heading: 0, vx: 0, vy: 0, score: 0, marks: [] as {x:number;y:number;life:number}[], lastMark: 0, best: 0 });
   const [playing, setPlaying] = useState(false);
   const [hud, setHud] = useState<GameState>({ speed: 0, score: 0, angle: 0, drifting: false, best: 0 });
   const [muted, setMuted] = useState(true);
@@ -46,7 +46,7 @@ export default function App() {
     };
     const up = (e: KeyboardEvent) => { if (keyMap[e.code]) { e.preventDefault(); controls.current[keyMap[e.code]] = false; } };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
-    const reset = () => { const s = stateRef.current; s.x = 0; s.y = -390; s.heading = Math.PI/2; s.vx = 0; s.vy = 0; s.score = 0; s.marks = []; };
+    const reset = () => { const s = stateRef.current; s.x = 0; s.y = -390; s.heading = 0; s.vx = 0; s.vy = 0; s.score = 0; s.marks = []; };
     const ellipseDistance = (x:number,y:number) => Math.abs(Math.sqrt((x*x)/(620*620)+(y*y)/(390*390))-1);
     const drawCar = (x:number,y:number,heading:number) => {
       ctx.save(); ctx.translate(x,y); ctx.rotate(heading);
