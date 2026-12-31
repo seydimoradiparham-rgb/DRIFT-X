@@ -127,6 +127,19 @@ export default function App() {
       ctx.fillStyle='#292e31';
       for(let gx=minGX;gx<=maxGX;gx++)ctx.fillRect(gx*360-66,minGY*360-360,132,(maxGY-minGY+2)*360);
       for(let gy=minGY;gy<=maxGY;gy++)ctx.fillRect(minGX*360-360,gy*360-66,(maxGX-minGX+2)*360,132);
+      // Fine asphalt grain: deterministic speckles clipped to the road network.
+      // World-space sampling keeps the texture stable while the camera moves.
+      for(let tx=Math.floor((s.x-width/2)/24)*24;tx<s.x+width/2+24;tx+=24){
+        for(let ty=Math.floor((s.y-height/2)/24)*24;ty<s.y+height/2+24;ty+=24){
+          const onVerticalRoad=Math.abs(tx-Math.round(tx/360)*360)<65;
+          const onHorizontalRoad=Math.abs(ty-Math.round(ty/360)*360)<65;
+          if(!onVerticalRoad&&!onHorizontalRoad)continue;
+          const seed=Math.abs(Math.sin(tx*12.9898+ty*78.233)*43758.5453);
+          const px=tx+((seed*17)%19), py=ty+((seed*31)%19);
+          ctx.fillStyle=seed>.5?'rgba(210,215,207,.12)':'rgba(0,0,0,.18)';
+          ctx.fillRect(px,py,seed>.8?2:1,1);
+        }
+      }
       // Dashed center lines and curb edges.
       ctx.strokeStyle='rgba(239,231,192,.65)';ctx.lineWidth=2;ctx.setLineDash([18,20]);ctx.beginPath();
       for(let gx=minGX;gx<=maxGX;gx++){ctx.moveTo(gx*360,minGY*360-360);ctx.lineTo(gx*360,(maxGY+1)*360);}
