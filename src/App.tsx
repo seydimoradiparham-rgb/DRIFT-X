@@ -69,7 +69,16 @@ export default function App() {
         const steer = (c.left ? 1 : 0) - (c.right ? 1 : 0);
         const grip = c.drift ? 1.35 : 5.8;
         const turnPower = Math.min(speed/125, 1.5) * (c.drift ? 1.7 : 1);
+        // Countersteer: steering against the direction of lateral slip catches the slide.
+        const lateralSlip = s.vx * -forwardY + s.vy * forwardX;
+        const forwardMotion = s.vx * forwardX + s.vy * forwardY;
+        const slipAngle = Math.atan2(lateralSlip, Math.max(1, Math.abs(forwardMotion)));
+        const countersteering = c.drift && speed > 55 && steer !== 0 && steer * lateralSlip < 0;
         s.heading += steer * turnPower * dt * (speed > 8 ? 1 : .25);
+        if (countersteering) {
+          const catchStrength = Math.min(Math.abs(slipAngle), 0.72) * 2.15;
+          s.heading -= Math.sign(lateralSlip) * catchStrength * dt;
+        }
         if (c.gas) { s.vx += forwardX * 470 * dt; s.vy += forwardY * 470 * dt; }
         if (c.reverse) { s.vx -= forwardX * 300 * dt; s.vy -= forwardY * 300 * dt; }
         if (c.nitro && c.gas) { s.vx += forwardX * 250 * dt; s.vy += forwardY * 250 * dt; }
