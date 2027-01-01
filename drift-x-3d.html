@@ -15,7 +15,7 @@
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 const stage=document.querySelector('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x101e2c);scene.fog=new THREE.FogExp2(0x172737,.012);
-const camera=new THREE.PerspectiveCamera( sixty=62,innerWidth/innerHeight,.1,260);camera.position.set(0,5.8,10.8);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,260);camera.position.set(0,5.8,10.8);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;stage.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x9fc8e9,0x17251c,1.25));const moon=new THREE.DirectionalLight(0x9bcaff,2.2);moon.position.set(-8,16,5);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-18;moon.shadow.camera.right=18;moon.shadow.camera.top=30;moon.shadow.camera.bottom=-30;scene.add(moon);
 const fill=new THREE.PointLight(0x3c9fff,38,38,2);fill.position.set(4,7,-25);scene.add(fill);
